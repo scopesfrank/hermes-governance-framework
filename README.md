@@ -1,3 +1,5 @@
+🌐 [English](README.md) · [Deutsch](README.de.md)
+
 # Hermes Governance Framework
 
 Reference architecture for **governance gates around autonomous, multi-agent AI workflows** —

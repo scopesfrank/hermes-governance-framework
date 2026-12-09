@@ -17,3 +17,14 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Secrets / DB / Cache (Release-Gate Pflicht-Patterns)
+.env
+*.key
+*.pem
+*.sqlite
+*.db
+.pytest_cache/
+dist/
+build/
+coverage/
