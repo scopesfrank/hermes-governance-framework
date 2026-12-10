@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Unified gate runner — one command a pipeline calls before it acts.
+"""Unified gate runner - one command a pipeline calls before it acts.
 
 Runs every configured gate (workflow conformance + public-release) and exits
 non-zero if ANY of them blocks. Wire it in front of a publish/deploy step:
