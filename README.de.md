@@ -140,7 +140,8 @@ hermes-governance-framework/
 │   ├── workflow_gate.py            # Datenqualität + Attestierungs-Konformität (diffus)
 │   └── gates.py                    # vereinheitlichter Runner (Exit 1 bei Blockierung)
 └── examples/
-    └── compliance-check-art50.md   # anonymisierter Check inkl. offenem Befund K1
+    ├── compliance-check-art50.md   # anonymisierter Check inkl. offenem Befund K1
+    └── demo_gate.py                # selbstprüfende FSM-Demo (alle vier Zustände)
 ```
 
 ## Gate ausführen
@@ -150,6 +151,38 @@ python gate/release_gate.py --help
 ```
 
 Abhängigkeitsfrei (nur Standardbibliothek) und standardmäßig fail-closed.
+
+## Laufen sehen
+
+`examples/demo_gate.py` schickt das **echte** Gate durch alle vier FSM-Zustände, nur mit
+temporären Dateien — kein externer Feed nötig — und gibt den beobachteten Übergang aus. Der
+Exit-Code ist nur dann `0`, wenn jeder erwartete Zustand gesehen wurde; die Demo prüft sich also
+selbst und ist kein Mock:
+
+```bash
+python examples/demo_gate.py
+```
+
+```
+Gate FSM demo — observed transitions
+-------------------------------------------------
+  1. first run (no state yet)  ->  GATE=BASELINE [OK]
+  2. same signal, nothing new  ->  GATE=CLOSED   [OK]
+  3. one new event (vid-003)   ->  GATE=OPEN     [OK]
+  4. signal unreachable        ->  GATE=ERROR    [OK]
+
+Raw gate output for scenario 3 (the OPEN transition):
+------------------------------------------------------------
+  GATE=OPEN
+  SEEN_BEFORE=2
+  IN_SIGNAL_NOW=3
+  NEW_EVENTS:
+   - vid-003
+  ALL_IDS_NOW=["vid-001", "vid-002", "vid-003"]
+  INSTRUCTION=Gate open -> action authorized. Advance state ONLY after success.
+
+RESULT: all four states observed
+```
 
 ## Herkunft
 
