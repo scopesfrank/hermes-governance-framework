@@ -8,6 +8,7 @@ env/
 # State / runtime artifacts
 *.state.json
 *.log
+!docs/test-evidence/*.log
 *.tmp
 compliance/evidence/
 
