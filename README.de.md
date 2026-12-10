@@ -191,3 +191,9 @@ Die Muster hier wurden aus einem privaten Multi-Agent-Orchestrierungssystem dest
 realen, governierten Content-Pipeline genutzt wird. Dieses Repository ist der **sanitisierte,
 wiederverwendbare Extrakt** - kein Produktivcode, keine Daten und keine Zugangsdaten sind
 enthalten.
+
+##
+
+## Entwicklung & Provenienz
+
+Dieses Projekt wurde aus Sicherheitsgründen zunächst in einer isolierten lokalen Umgebung entwickelt. Das öffentliche Repository startet mit einem bereinigten Snapshot; es enthält nicht die ursprüngliche private Commit-Historie. Die Weiterentwicklung erfolgt inkrementell in diesem Repository - mit öffentlicher CI, signierten Commits und Release-Tags. Alle Secrets und umgebungsspezifischen Daten wurden vor der Veröffentlichung entfernt.
