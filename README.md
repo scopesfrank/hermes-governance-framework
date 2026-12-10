@@ -134,7 +134,8 @@ hermes-governance-framework/
 │   ├── workflow_gate.py            # data-quality + attestation conformance (diffuse)
 │   └── gates.py                    # unified runner (exit 1 on any block)
 └── examples/
-    └── compliance-check-art50.md   # anonymized check incl. open finding K1
+    ├── compliance-check-art50.md   # anonymized check incl. open finding K1
+    └── demo_gate.py                # self-checking FSM demo (all four states)
 ```
 
 ## Run the gate
@@ -144,6 +145,37 @@ python gate/release_gate.py --help
 ```
 
 Dependency-free (standard library only) and fail-closed by default.
+
+## See it run
+
+`examples/demo_gate.py` drives the **real** gate through all four FSM states using only
+temporary files — no external feed required — and prints the transition it observed. Exit code
+is `0` only if every expected state was seen, so it is a self-checking demo, not a mock:
+
+```bash
+python examples/demo_gate.py
+```
+
+```
+Gate FSM demo — observed transitions
+-------------------------------------------------
+  1. first run (no state yet)  ->  GATE=BASELINE [OK]
+  2. same signal, nothing new  ->  GATE=CLOSED   [OK]
+  3. one new event (vid-003)   ->  GATE=OPEN     [OK]
+  4. signal unreachable        ->  GATE=ERROR    [OK]
+
+Raw gate output for scenario 3 (the OPEN transition):
+------------------------------------------------------------
+  GATE=OPEN
+  SEEN_BEFORE=2
+  IN_SIGNAL_NOW=3
+  NEW_EVENTS:
+   - vid-003
+  ALL_IDS_NOW=["vid-001", "vid-002", "vid-003"]
+  INSTRUCTION=Gate open -> action authorized. Advance state ONLY after success.
+
+RESULT: all four states observed
+```
 
 ## Origin
 
