@@ -2,12 +2,29 @@
 
 # Hermes Governance Framework
 
+[![CI](https://github.com/scopesfrank/hermes-governance-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/scopesfrank/hermes-governance-framework/actions/workflows/ci.yml)
+
 Reference architecture for **governance gates around autonomous, multi-agent AI workflows** -
 with evidence-based release control and EU AI Act (Article 50) transparency.
 
 > **Status: sanitized reference implementation.**
 > Every identifier, channel, customer reference and internal path has been removed.
 > This shows *how* the patterns work, **not** a production deployment. See `DISCLAIMER.md`.
+
+---
+
+## Quick start
+
+```bash
+git clone https://github.com/scopesfrank/hermes-governance-framework
+cd hermes-governance-framework
+python examples/demo_gate.py     # observe all four gate states
+python compliance/gates.py       # compliance gate runner (exit 1 on any block)
+```
+
+No dependencies beyond a stock Python 3. Design: [ARCHITECTURE.md](ARCHITECTURE.md) ·
+[gate state machine](docs/gate-state-machine.md) · Tests: [docs/TESTING.md](docs/TESTING.md) ·
+Security: [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

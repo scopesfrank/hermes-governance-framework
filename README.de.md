@@ -2,6 +2,8 @@
 
 # Hermes Governance Framework
 
+[![CI](https://github.com/scopesfrank/hermes-governance-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/scopesfrank/hermes-governance-framework/actions/workflows/ci.yml)
+
 Referenzarchitektur für **Governance-Gates rund um autonome, Multi-Agent-KI-Workflows** -
 mit evidenzbasierter Release-Kontrolle und Transparenz nach EU-KI-Verordnung (Artikel 50).
 

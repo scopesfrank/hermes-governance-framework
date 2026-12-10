@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Gate demos & compliance runner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Gate state-machine demo (all four states)
+        run: python examples/demo_gate.py
+      - name: Compliance gates (exit 1 on any block)
+        run: python compliance/gates.py
