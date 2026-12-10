@@ -24,7 +24,7 @@ python compliance/gates.py       # compliance gate runner (exit 1 on any block)
 
 No dependencies beyond a stock Python 3. Design: [ARCHITECTURE.md](ARCHITECTURE.md) ·
 [gate state machine](docs/gate-state-machine.md) · Tests: [docs/TESTING.md](docs/TESTING.md) ·
-Security: [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md).
+Threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) · Security: [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
