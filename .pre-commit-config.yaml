@@ -1,6 +1,6 @@
+# gitleaks als lokaler Hook: die App-Control-Policy dieser Maschine blockiert
+# go.exe, deshalb kein Go-Build aus dem GitHub-Repo — fertige Binary nutzen.
 repos:
-  # Secret-Scanning via fertige gitleaks-Binary (kein Go-Build:
-  # die App-Control-Policy dieser Maschine blockiert go.exe).
   - repo: local
     hooks:
       - id: gitleaks
