@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Public Release Gate — a fail-closed pre-publication checker.
+"""Public Release Gate - a fail-closed pre-publication checker.
 
 One deterministic gate in front of anything that goes public (YouTube, GitHub,
 LinkedIn, web). It reads a per-artifact MANIFEST and answers one question:
 *may this artifact be published right now?*
 
 Verdict is PASS only if EVERY check is CLOSED. Any OPEN (a duty not met,
-remediation known) or ERROR (could not verify) BLOCKS the release — the gate
+remediation known) or ERROR (could not verify) BLOCKS the release - the gate
 never assumes compliance it did not measure. This is the same BASELINE / OPEN /
 CLOSED / ERROR discipline as gate/release_gate.py, applied to compliance.
 

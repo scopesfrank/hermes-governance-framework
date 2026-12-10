@@ -8,7 +8,7 @@ question: *is the action authorized right now?*
 
 | State | Meaning | Action authorized? |
 |---|---|---|
-| `BASELINE` | First run — no stored prior state. Initialize only. | **No** |
+| `BASELINE` | First run - no stored prior state. Initialize only. | **No** |
 | `OPEN` | A new event that requires action was detected. | **Yes** |
 | `CLOSED` | No new event since the last run. | **No** |
 | `ERROR` | Signal could not be retrieved or parsed. Fail-closed. | **No** |
@@ -32,7 +32,7 @@ the current signal.
 
 1. **The gate is read-only.** It never writes the state file. Separation of "decide" from "record".
 2. **State advances only after a *successful* action.** The acting agent writes state after the
-   action succeeds — so a failed production run cannot consume the signal and lock the gate.
+   action succeeds - so a failed production run cannot consume the signal and lock the gate.
 3. **Monotonic membership.** Seen ids **accumulate**; a rolling upstream window must never replace
    the set. Otherwise a window shift (an item dropping out) looks like a brand-new event.
 4. **Fail-closed.** Any unreachable/unparsable/ambiguous signal → `ERROR`, never `OPEN`.
@@ -47,8 +47,8 @@ the current signal.
 A naive gate has "new / not-new". That conflates three different situations that need different
 handling:
 
-- *first ever run* (must **not** act — nothing to compare against),
-- *nothing new* (must **not** act — steady state),
+- *first ever run* (must **not** act - nothing to compare against),
+- *nothing new* (must **not** act - steady state),
 - *signal broken* (must **not** act, but must **tell you**, loudly and honestly).
 
 Collapsing `BASELINE` and `ERROR` into "not new" produces the two classic bugs:
@@ -68,5 +68,5 @@ python gate/release_gate.py --source feed.xml --state state.json --mode xml
 python gate/release_gate.py --source ids.txt --state state.json --mode lines
 ```
 
-Exit code is always `0` — the gate *reports* state; it does not crash the pipeline. The consumer
+Exit code is always `0` - the gate *reports* state; it does not crash the pipeline. The consumer
 branches on the emitted state.

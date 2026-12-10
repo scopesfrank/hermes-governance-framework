@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Workflow Conformance Gate — fail-closed, two-layer.
+"""Workflow Conformance Gate - fail-closed, two-layer.
 
-Layer A — DETERMINISTIC gates (run synchronously; block with exit 1):
+Layer A - DETERMINISTIC gates (run synchronously; block with exit 1):
   * Data quality: null rates, primary-key uniqueness, schema drift, value
     ranges, cross-table sum checks, freshness (max source age), lineage
     presence (source/transforms/destination/owner).
   * Transport & secrets: plaintext http:// endpoints, hardcoded credentials.
 
-Layer B — ATTESTATION gates (governance/sign-off; the pipeline validates the
+Layer B - ATTESTATION gates (governance/sign-off; the pipeline validates the
 PROOF, not the content). Each control is a machine-checkable attestation object
 (JSON or YAML, e.g. governance-attestation.yaml) with:
     control_id, status, reviewer, reviewed_at, valid_until, evidence_uri,
     scope_hash (optional), scope (optional)
 Enforced audit rules (no rubber-stamping):
-  1. FOUR-EYES  — reviewer must differ from the commit author / pipeline trigger.
-  2. SCOPE-BINDING — infra controls bind to a scope_hash (config/IAM/Terraform);
+  1. FOUR-EYES  - reviewer must differ from the commit author / pipeline trigger.
+  2. SCOPE-BINDING - infra controls bind to a scope_hash (config/IAM/Terraform);
      a changed hash invalidates the attestation immediately, not at TTL.
-  3. STAGGERED TTL — high-dynamics controls (bias/causality on new data) are
+  3. STAGGERED TTL - high-dynamics controls (bias/causality on new data) are
      bound to a data/model version (scope_hash, no time TTL); low-dynamics
      controls (restore drill, FinOps, catalog) get a time TTL (90/180 days).
 
-EMERGENCY OVERRIDE — an explicit break-glass entry may pass a BLOCK caused ONLY
+EMERGENCY OVERRIDE - an explicit break-glass entry may pass a BLOCK caused ONLY
 by an attestation control (never by a deterministic data/security failure). It
 writes a P1 audit ticket with a hard 48 h follow-up deadline.
 
@@ -227,7 +227,7 @@ def load_rows(path: Path, delimiter: str = ",") -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Layer A — deterministic checks (per dataset)
+# Layer A - deterministic checks (per dataset)
 # ---------------------------------------------------------------------------
 def dq_completeness(ds, rows, base):
     req = ds.get("required_columns") or []
@@ -384,7 +384,7 @@ DQ_CHECKS = [
 ]
 
 # ---------------------------------------------------------------------------
-# Layer A — security automated + cross-table sums (workflow level)
+# Layer A - security automated + cross-table sums (workflow level)
 # ---------------------------------------------------------------------------
 def sec_transport(manifest, base, blob):
     hits = sorted(set(HTTP_PLAIN.findall(blob)))
@@ -436,7 +436,7 @@ SEC_CHECKS = [
 ]
 
 # ---------------------------------------------------------------------------
-# Layer B — attestation checks
+# Layer B - attestation checks
 # ---------------------------------------------------------------------------
 def normalize_attestations(manifest) -> dict:
     atts = manifest.get("attestations") or {}
@@ -657,7 +657,7 @@ def write_breakglass_tickets(result, evidence_dir: Path) -> list:
     for r in result["overrides"]:
         f = tdir / f"P1-{r['control_id']}-{ts}.ticket.md"
         f.write_text(
-            "# P1 AUDIT TICKET — break-glass override\n\n"
+            "# P1 AUDIT TICKET - break-glass override\n\n"
             f"- Workflow: {result.get('workflow')}\n"
             f"- Control: {r['control_id']} ({r['family']})\n"
             f"- Reason: {r['reason']}\n"

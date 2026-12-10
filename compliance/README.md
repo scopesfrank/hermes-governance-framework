@@ -24,12 +24,12 @@ A control is a machine-checkable object (`workflow.yaml` or JSON) with
 `control_id, status, reviewer, reviewed_at, valid_until, evidence_uri, scope_hash`.
 Enforced audit rules:
 
-- **Four-eyes** — reviewer ≠ author / trigger.
-- **Scope-binding** — infra controls bind to a `scope_hash`; a changed hash
+- **Four-eyes** - reviewer ≠ author / trigger.
+- **Scope-binding** - infra controls bind to a `scope_hash`; a changed hash
   invalidates immediately (not at TTL).
-- **Staggered TTL** — version-bound controls bind to a data/model version;
+- **Staggered TTL** - version-bound controls bind to a data/model version;
   low-dynamics controls get a 90/180-day TTL.
-- **Break-glass** — an expiring override passes an *attestation* block only
+- **Break-glass** - an expiring override passes an *attestation* block only
   (never a deterministic data/security failure) and opens a P1 ticket with a 48 h
   deadline.
 

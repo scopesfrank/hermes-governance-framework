@@ -1,5 +1,5 @@
 # gitleaks als lokaler Hook: die App-Control-Policy dieser Maschine blockiert
-# go.exe, deshalb kein Go-Build aus dem GitHub-Repo — fertige Binary nutzen.
+# go.exe, deshalb kein Go-Build aus dem GitHub-Repo - fertige Binary nutzen.
 repos:
   - repo: local
     hooks:

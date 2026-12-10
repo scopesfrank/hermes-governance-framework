@@ -2,7 +2,7 @@
 
 # Hermes Governance Framework
 
-Referenzarchitektur für **Governance-Gates rund um autonome, Multi-Agent-KI-Workflows** —
+Referenzarchitektur für **Governance-Gates rund um autonome, Multi-Agent-KI-Workflows** -
 mit evidenzbasierter Release-Kontrolle und Transparenz nach EU-KI-Verordnung (Artikel 50).
 
 > **Status: sanitisierte Referenzimplementierung.**
@@ -16,10 +16,10 @@ mit evidenzbasierter Release-Kontrolle und Transparenz nach EU-KI-Verordnung (Ar
 Autonome Agentenflotten können folgenreiche Aktionen ausführen: Inhalte veröffentlichen,
 Systeme ändern, Nachrichten senden, Budget ausgeben. In der Praxis dominieren zwei Fehlermodi:
 
-1. **Stille Autonomie** — ein Agent handelt, weil eine Heuristik ausgelöst hat, nicht weil eine
+1. **Stille Autonomie** - ein Agent handelt, weil eine Heuristik ausgelöst hat, nicht weil eine
    Policy oder ein Mensch es genehmigt hat. Niemand kann im Nachhinein rekonstruieren, *warum*
    er gehandelt hat.
-2. **Bleibende Fehler** — ein vorübergehender Fehler in der Vorkette wird als „keine Änderung“
+2. **Bleibende Fehler** - ein vorübergehender Fehler in der Vorkette wird als „keine Änderung“
    fehlgelesen, oder ein rollierendes Ereignisfenster verschiebt sich und wird als „neues
    Ereignis“ fehlgelesen. Das Ergebnis ist entweder ein blockiertes System oder eine
    *wiederholte* unerwünschte Aktion (ein tägliches False Positive).
@@ -56,16 +56,16 @@ autorisiert ist**, und zwar mit einem von vier Zuständen:
                                                        └───────┘
 ```
 
-* **BASELINE** — erster Lauf, kein gespeicherter Zustand. Nur initialisieren. **Nicht handeln.**
-* **OPEN** — ein neues Ereignis, das Handlung erfordert, wurde erkannt. Aktion **autorisiert**.
-* **CLOSED** — kein neues Ereignis. **Nicht handeln.** Melden und stoppen.
-* **ERROR** — das Signal konnte nicht abgerufen oder geparst werden. **Fail-closed: nicht
+* **BASELINE** - erster Lauf, kein gespeicherter Zustand. Nur initialisieren. **Nicht handeln.**
+* **OPEN** - ein neues Ereignis, das Handlung erfordert, wurde erkannt. Aktion **autorisiert**.
+* **CLOSED** - kein neues Ereignis. **Nicht handeln.** Melden und stoppen.
+* **ERROR** - das Signal konnte nicht abgerufen oder geparst werden. **Fail-closed: nicht
   handeln.** Ehrlich melden.
 
 Design-Regeln (der wichtige Teil):
 
 - Das Gate ist **schreibgeschützt** (read-only). Es schreibt nie Zustand.
-- Der handelnde Agent schreibt Zustand **nur nach einer erfolgreichen Aktion** — so kann ein
+- Der handelnde Agent schreibt Zustand **nur nach einer erfolgreichen Aktion** - so kann ein
   fehlgeschlagener Produktivlauf das Signal nicht stillschweigend verbrauchen und das Gate
   dauerhaft sperren.
 - Zustand ist **monoton** für gesehene Ereignisse: ids akkumulieren, sie werden nie durch ein
@@ -89,7 +89,7 @@ Vollständige Definition und Übergangstabelle: [`docs/gate-state-machine.md`](d
         └───────────────┴───────┬───────┴─────────────────────┘
                                 ▼
                         Gemeinsame Projektdateien
-                    (Specs, Reports, Artefakte auf der Platte —
+                    (Specs, Reports, Artefakte auf der Platte -
                      nie große Payloads in Chat/Logs)
 
                     release_gate  ──▶  OPEN / CLOSED / BASELINE / ERROR
@@ -100,13 +100,13 @@ Vollständige Definition und Übergangstabelle: [`docs/gate-state-machine.md`](d
 Siehe [`ARCHITECTURE.md`](ARCHITECTURE.md) für das abstrahierte Flotten-Design und
 [`docs/governance-policy.md`](docs/governance-policy.md) für die Policy, die es bindet.
 
-## EU-KI-Verordnung — Artikel 50
+## EU-KI-Verordnung - Artikel 50
 
 Artikel 50 regelt **Transparenzpflichten** für KI-Systeme, die Inhalte erzeugen oder
 manipulieren. Die eigene Content-Pipeline des Frameworks ist ein *Deployer*-Fall: Sie wendet
 eine maschinenlesbare KI-Kennzeichnung und einen menschenlesbaren Hinweis an. Ein ausgearbeiteter,
-anonymisierter Check — einschließlich eines **offenen Befunds (K1)**, der *noch nicht* erfüllt
-ist — liegt in [`examples/compliance-check-art50.md`](examples/compliance-check-art50.md).
+anonymisierter Check - einschließlich eines **offenen Befunds (K1)**, der *noch nicht* erfüllt
+ist - liegt in [`examples/compliance-check-art50.md`](examples/compliance-check-art50.md).
 
 Der Sinn, einen *offenen* Befund auszuliefern, ist bewusst: Ehrliche Governance-Evidenz hält
 fest, was **noch nicht** konform ist und warum, statt nur grüne Häkchen zu zeigen.
@@ -114,7 +114,7 @@ fest, was **noch nicht** konform ist und warum, statt nur grüne Häkchen zu zei
 ## Compliance-Gates
 
 Über das Release-Gate hinaus liefert `compliance/` zwei fail-closed Gates, die auf jeden
-Workflow anwendbar sind — eines für ein einzelnes öffentliches Artefakt (KI-Kennzeichnung,
+Workflow anwendbar sind - eines für ein einzelnes öffentliches Artefakt (KI-Kennzeichnung,
 Secrets, PII, Claims, Lizenzen) und eines für einen ganzen Workflow (Datenqualität + auditierte
 Attestierungen mit Vier-Augen-Prinzip, Scope-Bindung, gestaffelter TTL und Break-Glass). Ein
 vereinheitlichter Runner (`compliance/gates.py`) beendet mit `1`, wenn irgendein Gate blockiert.
@@ -155,7 +155,7 @@ Abhängigkeitsfrei (nur Standardbibliothek) und standardmäßig fail-closed.
 ## Laufen sehen
 
 `examples/demo_gate.py` schickt das **echte** Gate durch alle vier FSM-Zustände, nur mit
-temporären Dateien — kein externer Feed nötig — und gibt den beobachteten Übergang aus. Der
+temporären Dateien - kein externer Feed nötig - und gibt den beobachteten Übergang aus. Der
 Exit-Code ist nur dann `0`, wenn jeder erwartete Zustand gesehen wurde; die Demo prüft sich also
 selbst und ist kein Mock:
 
@@ -164,7 +164,7 @@ python examples/demo_gate.py
 ```
 
 ```
-Gate FSM demo — observed transitions
+Gate FSM demo - observed transitions
 -------------------------------------------------
   1. first run (no state yet)  ->  GATE=BASELINE [OK]
   2. same signal, nothing new  ->  GATE=CLOSED   [OK]
@@ -189,5 +189,5 @@ RESULT: all four states observed
 Die Muster hier wurden aus einem privaten Multi-Agent-Orchestrierungssystem destilliert
 (Orchestrator + Spezialisten-Agenten + unabhängige Compliance-Review), das zum Betrieb einer
 realen, governierten Content-Pipeline genutzt wird. Dieses Repository ist der **sanitisierte,
-wiederverwendbare Extrakt** — kein Produktivcode, keine Daten und keine Zugangsdaten sind
+wiederverwendbare Extrakt** - kein Produktivcode, keine Daten und keine Zugangsdaten sind
 enthalten.
