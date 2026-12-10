@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Generic release gate — a fail-closed finite state machine in front of
+"""Generic release gate - a fail-closed finite state machine in front of
 consequential actions.
 
 The gate is READ-ONLY: it never writes the state file. The acting agent advances

@@ -6,7 +6,7 @@ Drives the *real* ``gate/release_gate.py`` through all four FSM states
 (BASELINE -> CLOSED -> OPEN -> ERROR) using only temporary files, so the
 transition behaviour can be observed without any external feed.
 
-It does not re-implement the gate — it calls the shipped gate as a subprocess
+It does not re-implement the gate - it calls the shipped gate as a subprocess
 and reports the state it emitted on stdout, exactly as a pipeline consumer
 would. Exit code is 0 only if every expected state was observed.
 
@@ -66,7 +66,7 @@ def main() -> int:
 
     # --- Report -------------------------------------------------------------
     width = max(len(s) for s, _, _ in results)
-    print("Gate FSM demo — observed transitions")
+    print("Gate FSM demo - observed transitions")
     print("-" * (width + 22))
     for scenario, observed, ok in results:
         print(f"  {scenario:<{width}}  ->  GATE={observed:<8} [{'OK' if ok else 'FAIL'}]")
@@ -77,7 +77,7 @@ def main() -> int:
         print(f"  {line}")
 
     ok_all = all(ok for _, _, ok in results)
-    print("\nRESULT:", "all four states observed" if ok_all else "MISMATCH — see FAIL above")
+    print("\nRESULT:", "all four states observed" if ok_all else "MISMATCH - see FAIL above")
     return 0 if ok_all else 1
 
 

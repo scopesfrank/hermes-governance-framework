@@ -2,7 +2,7 @@
 
 # Hermes Governance Framework
 
-Reference architecture for **governance gates around autonomous, multi-agent AI workflows** —
+Reference architecture for **governance gates around autonomous, multi-agent AI workflows** -
 with evidence-based release control and EU AI Act (Article 50) transparency.
 
 > **Status: sanitized reference implementation.**
@@ -16,9 +16,9 @@ with evidence-based release control and EU AI Act (Article 50) transparency.
 Autonomous agent fleets can take consequential actions: publish content, modify systems,
 send messages, spend budget. Two failure modes dominate in practice:
 
-1. **Silent autonomy** — an agent acts because a heuristic fired, not because policy or a
+1. **Silent autonomy** - an agent acts because a heuristic fired, not because policy or a
    human approved it. Nobody can reconstruct afterwards *why* it acted.
-2. **Standing errors** — a transient upstream failure is misread as "no change", or a rolling
+2. **Standing errors** - a transient upstream failure is misread as "no change", or a rolling
    window of events moves and is misread as "new event". The result is either a stalled system
    or a *repeating* unwanted action (a daily false positive).
 
@@ -53,15 +53,15 @@ right now**, and it does so with one of four states:
                                                   └───────┘
 ```
 
-* **BASELINE** — first run, no stored state. Initialize only. **Do not act.**
-* **OPEN** — a new event that requires action was detected. Action **authorized**.
-* **CLOSED** — no new event. **Do not act.** Report and stop.
-* **ERROR** — the signal could not be retrieved or parsed. **Fail-closed: do not act.** Report honestly.
+* **BASELINE** - first run, no stored state. Initialize only. **Do not act.**
+* **OPEN** - a new event that requires action was detected. Action **authorized**.
+* **CLOSED** - no new event. **Do not act.** Report and stop.
+* **ERROR** - the signal could not be retrieved or parsed. **Fail-closed: do not act.** Report honestly.
 
 Design rules (the important part):
 
 - The gate is **read-only**. It never writes state.
-- The acting agent writes state **only after a successful action** — so a failed production run
+- The acting agent writes state **only after a successful action** - so a failed production run
   cannot silently consume the signal and lock the gate forever.
 - State is **monotonic** for seen events: ids accumulate, they are never replaced by a rolling window.
 - On any ambiguity the gate is **fail-closed** (`ERROR`), not fail-open.
@@ -83,7 +83,7 @@ Full definition and transition table: [`docs/gate-state-machine.md`](docs/gate-s
         └───────────────┴───────┬───────┴─────────────────────┘
                                 ▼
                         Shared project files
-                    (specs, reports, artifacts on disk —
+                    (specs, reports, artifacts on disk -
                      never large payloads in chat/logs)
 
                     release_gate  ──▶  OPEN / CLOSED / BASELINE / ERROR
@@ -94,12 +94,12 @@ Full definition and transition table: [`docs/gate-state-machine.md`](docs/gate-s
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the abstracted fleet design and
 [`docs/governance-policy.md`](docs/governance-policy.md) for the policy that binds it.
 
-## EU AI Act — Article 50
+## EU AI Act - Article 50
 
 Article 50 governs **transparency obligations** for AI systems that generate or manipulate
 content. The framework's own content pipeline is a *deployer* case: it applies
-machine-readable AI disclosure and a human-readable notice. A worked, anonymized check —
-including one **open finding (K1)** that is *not* yet satisfied — lives in
+machine-readable AI disclosure and a human-readable notice. A worked, anonymized check -
+including one **open finding (K1)** that is *not* yet satisfied - lives in
 [`examples/compliance-check-art50.md`](examples/compliance-check-art50.md).
 
 The point of shipping an *open* finding is deliberate: honest governance evidence records
@@ -108,7 +108,7 @@ what is **not** yet compliant, and why, rather than showing only green checks.
 ## Compliance gates
 
 Beyond the release gate, `compliance/` ships two fail-closed gates that apply to
-any workflow — one for a single public artifact (AI disclosure, secrets, PII,
+any workflow - one for a single public artifact (AI disclosure, secrets, PII,
 claims, licenses) and one for a whole workflow (data quality + audited
 attestations with four-eyes, scope-binding, staggered TTL and break-glass). A
 unified runner (`compliance/gates.py`) exits `1` if any gate blocks. See
@@ -149,7 +149,7 @@ Dependency-free (standard library only) and fail-closed by default.
 ## See it run
 
 `examples/demo_gate.py` drives the **real** gate through all four FSM states using only
-temporary files — no external feed required — and prints the transition it observed. Exit code
+temporary files - no external feed required - and prints the transition it observed. Exit code
 is `0` only if every expected state was seen, so it is a self-checking demo, not a mock:
 
 ```bash
@@ -157,7 +157,7 @@ python examples/demo_gate.py
 ```
 
 ```
-Gate FSM demo — observed transitions
+Gate FSM demo - observed transitions
 -------------------------------------------------
   1. first run (no state yet)  ->  GATE=BASELINE [OK]
   2. same signal, nothing new  ->  GATE=CLOSED   [OK]
@@ -181,5 +181,5 @@ RESULT: all four states observed
 
 The patterns here were distilled from a private multi-agent orchestration system
 (orchestrator + specialist agents + independent compliance review) that is used to operate a
-real, governed content pipeline. This repository is the **sanitized, reusable extract** —
+real, governed content pipeline. This repository is the **sanitized, reusable extract** -
 no production code, data or credentials are included.

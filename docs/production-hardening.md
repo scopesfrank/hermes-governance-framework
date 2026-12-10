@@ -4,7 +4,7 @@
 > demonstrates the *shape* of a fail-closed gate; it is not, by itself, a
 > concurrency-safe, crash-safe production service. This page records the failure
 > modes that appear when the pattern is moved from a single-agent demo into a live
-> multi-agent deployment — and the standard mitigations.
+> multi-agent deployment - and the standard mitigations.
 
 Recording these limits is the same discipline as K1 in
 [`examples/compliance-check-art50.md`](../examples/compliance-check-art50.md): a
@@ -18,7 +18,7 @@ gate that only advertises its strengths is marketing, not evidence.
 acting agent performs the external side effect first, then writes the event id to
 the state file. If the process crashes (or the host dies) **between** the external
 call succeeding and the local write completing, the gate is still `OPEN` on the next
-run — and the action fires **again**. This is the classic at-least-once delivery
+run - and the action fires **again**. This is the classic at-least-once delivery
 window.
 
 **Mitigations** (in order of preference):
@@ -31,7 +31,7 @@ window.
 - Idempotent external operations (upserts keyed by event id) where the API allows them.
 
 The read-only gate design makes this *survivable* (the signal is never silently
-lost) — but it does not make the external call idempotent. That is the acting
+lost) - but it does not make the external call idempotent. That is the acting
 agent's job.
 
 ## 2. Unbounded state growth & concurrency
@@ -53,7 +53,7 @@ wins; the loser's event is lost).
   file: a `seen(id PRIMARY KEY, first_seen)` table, `INSERT OR IGNORE`, and WAL for
   concurrent readers with a single serialized writer.
 - **Optional pruning** only where the *freshness* invariant (invariant 5) still
-  holds: ids older than the newest id ever seen can be compacted — but never below
+  holds: ids older than the newest id ever seen can be compacted - but never below
   the freshness horizon, or window-shift false positives return.
 
 ## 3. Article 50 marking: pre-publish vs. post-publish verification
@@ -64,13 +64,13 @@ and image processors **strip** embedded EXIF/XMP/C2PA metadata on upload. A gate
 that verifies a manifest *before* upload can therefore certify a marking that no
 longer exists once the asset is live.
 
-**What this framework does — and its limit.** Finding F-1 does **not** depend on
+**What this framework does - and its limit.** Finding F-1 does **not** depend on
 embedded metadata. It checks the **platform's own per-item "synthetic / altered"
-flag** against the *published* item — precisely to sidestep stripping. The remaining
+flag** against the *published* item - precisely to sidestep stripping. The remaining
 open question is different from "is the metadata intact?":
 
 - the gate verifies the *flag is set*, not that the disclosure is *perceivable at
-  first exposure* — that is the exact gap recorded as **K1** (collapsed description
+  first exposure* - that is the exact gap recorded as **K1** (collapsed description
   in autoplay), and it must stay `OPEN` until an in-frame notice exists.
 
 **Mitigations / control points:**
@@ -81,7 +81,7 @@ open question is different from "is the metadata intact?":
   not the pre-upload manifest, wherever the obligation is about what the audience sees.
 - Keep a per-item **evidence record** of *which* marking mechanism was checked and
   *when*, so a later platform change can be re-audited.
-- Treat "mechanism intact but not perceivable" as `OPEN`, never `CLOSED` — see K1.
+- Treat "mechanism intact but not perceivable" as `OPEN`, never `CLOSED` - see K1.
 
 ---
 
@@ -94,6 +94,6 @@ open question is different from "is the metadata intact?":
 | Metadata stripping on upload | Art. 50 evidence | Platform-native flag + post-publish verification (F-1) |
 | Marking present but not perceivable | Art. 50(5) | Keep open (K1) until an in-frame/at-exposure notice exists |
 
-None of these are reasons to distrust the gate — they are the boundary of what a
+None of these are reasons to distrust the gate - they are the boundary of what a
 *reference* gate promises. A production deployment pairs the gate with idempotent
 side effects, an atomic single-writer state store, and post-publish evidence checks.
