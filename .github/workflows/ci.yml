@@ -1,4 +1,4 @@
-name: CI
+name: hermes-governance-framework CI
 
 on:
   push:
