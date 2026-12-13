@@ -91,7 +91,7 @@ Full definition and transition table: [`docs/gate-state-machine.md`](docs/gate-s
         ┌─────────────────────────────────────────────────────┐
         │  Orchestrator agent  (single point of contact)      │
         └───────────────┬─────────────────────────────────────┘
-                        │  AUFGABE / TASK  (one owner per task)
+                        │  task handover as separate fields (one owner/task)
         ┌───────────────┼───────────────┬─────────────────────┐
         ▼               ▼               ▼                     ▼
    Specialist A    Specialist B    Compliance gate      Specialist C

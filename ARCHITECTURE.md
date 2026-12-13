@@ -24,8 +24,11 @@ Key rule: **exactly one owner per task.** The same task is never dispatched to t
 
 Two channels, deliberately separated:
 
-- **Control channel** - task handover, decisions, blockers. ASCII-short, one line where possible:
-  `TASK: [what] | OWNER: [@agent] | DUE: [when]`.
+- **Control channel** - task handover, decisions, blockers. Short by default. A handover is passed
+  as **separate fields** (objective / facts / output format / deadline) through the dispatcher -
+  never as one hand-built text block with invented separators or role markers. What travels as
+  a line is the artifact: its absolute path, status ("new file" / "changed file") and one sentence
+  on what changed.
 - **Artifact channel** - the actual content (code, specs, reports, data) lives **in files**,
   never pasted into chat. The control message carries only the absolute path, a status flag
   ("new file" / "changed file") and one sentence on what changed. The receiver reads the file.
@@ -63,7 +66,10 @@ Consequential actions (publishing, deploying, spending) pass through the gate
 ## 6. Self-correction
 
 - On a failed tool call, the retry **must change the arguments** - no identical blind retry.
-- After two varied attempts, escalate to the human.
+- **Two correction loops per task by default** - the requester may raise the limit - plus a per-task
+  budget in tokens **and** time. On budget overrun, loop limit, or an unresolved conflict between
+  two specialists, escalate to the **orchestrator** (the single point of contact), which decides
+  whether to re-frame the task or involve the human.
 - Success is measured by *effect* (did the external state change as intended?), not by a
   tool's "ok" message.
 

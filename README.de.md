@@ -82,7 +82,7 @@ Vollständige Definition und Übergangstabelle: [`docs/gate-state-machine.md`](d
         ┌─────────────────────────────────────────────────────┐
         │  Orchestrator-Agent  (einziger Ansprechpunkt)        │
         └───────────────┬─────────────────────────────────────┘
-                        │  AUFGABE / TASK  (ein Owner pro Aufgabe)
+                        │  Auftragsübergabe in getrennten Feldern (ein Owner/Aufgabe)
         ┌───────────────┼───────────────┬─────────────────────┐
         ▼               ▼               ▼                     ▼
    Spezialist A    Spezialist B    Compliance-Gate      Spezialist C

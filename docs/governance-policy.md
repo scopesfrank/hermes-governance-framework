@@ -27,7 +27,8 @@
   on a real blocker.
 - Zero filler (no greetings, thanks, praise, confirmation).
 - Text contributions max. 1–2 sentences (pure artifacts such as code/tables/JSON excepted).
-- Handover format only: `TASK: [what] | OWNER: [@agent] | DUE: [when]`.
+- Handover as **separate fields** only - objective / facts / output format / deadline. No
+  hand-built brief string with invented separators or role markers.
 - **Exactly one owner per task** - the same task is never dispatched to two agents.
 - Only the last responsible agent reports the final state (exactly one line) to the orchestrator.
   No interim reports.
@@ -49,7 +50,10 @@
 - Kill obsolete/duplicate processes (watchers, duplicate dispatches) **immediately**, before a new
   version/task starts.
 - **Retry discipline:** if a tool call fails, the retry of the same tool **must change its
-  arguments** - no identical blind retry. Escalate to the human only after two *varied* attempts.
+  arguments** - no identical blind retry. **Two correction loops per task by default** (the
+  requester may raise the limit) and a per-task budget in tokens **and** time; on budget overrun,
+  loop limit or an unresolved conflict between two specialists, escalate to the orchestrator,
+  which decides whether to re-frame the task or involve the human.
 
 ## 5. Safety & data
 
