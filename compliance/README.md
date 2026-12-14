@@ -18,6 +18,14 @@ python compliance/prepublish_gate.py check compliance/examples/manifest-youtube.
 python compliance/workflow_gate.py selftest
 ```
 
+## Evidence
+
+Each run writes `evidence/<id>-<UTC>.json` (atomic `tmp -> os.replace()`). The
+temp file is private per process and the final name is claimed with `O_EXCL`, so
+parallel runs (4+ sessions starting in the same second) neither fail on a locked
+file nor overwrite each other's record - later runs get a `-1`, `-2`, ... suffix.
+Same for the break-glass P1 tickets. Both selftests cover the parallel case.
+
 ## Attestations
 
 A control is a machine-checkable object (`workflow.yaml` or JSON) with

@@ -41,6 +41,7 @@ import json
 import os
 import re
 import sys
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -633,6 +634,39 @@ def run_check(manifest: dict, base: Path) -> dict:
             "checks": results, "overrides": overrides}
 
 
+# --- concurrency-safe evidence writes ---------------------------------------
+def _claim_path(target: Path) -> Path:
+    """Reserve a free path for `target` via O_EXCL, suffixing -1/-2/... if taken.
+
+    Evidence and ticket names carry a UTC second only; parallel gate runs (4+
+    sessions started together) land in the same second and would otherwise
+    overwrite each other's record, losing the audit trail.
+    """
+    for n in range(1000):
+        cand = target if n == 0 else target.with_name(f"{target.stem}-{n}{target.suffix}")
+        try:
+            fd = os.open(cand, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            continue
+        os.close(fd)
+        return cand
+    raise RuntimeError(f"no free slot for {target.name}")
+
+
+def _atomic_write_text(target: Path, text: str) -> Path:
+    """Write `text` to a claimed path through a private temp file (tmp -> replace)."""
+    tmp = target.with_name(f"{target.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    claimed = _claim_path(target)
+    try:
+        os.replace(tmp, claimed)
+    except Exception:
+        claimed.unlink(missing_ok=True)
+        tmp.unlink(missing_ok=True)
+        raise
+    return claimed
+
+
 def write_evidence(result, manifest_path: Path, raw: bytes, evidence_dir: Path) -> Path:
     evidence_dir.mkdir(parents=True, exist_ok=True)
     wf = str(result.get("workflow") or manifest_path.stem)
@@ -641,11 +675,8 @@ def write_evidence(result, manifest_path: Path, raw: bytes, evidence_dir: Path) 
            "verdict": result["verdict"], "manifest": str(manifest_path),
            "manifest_sha256": hashlib.sha256(raw).hexdigest(), "checked_at_utc": ts,
            "checks": result["checks"]}
-    target = evidence_dir / f"{wf}-{ts}.json"
-    tmp = target.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(rec, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, target)
-    return target
+    return _atomic_write_text(evidence_dir / f"{wf}-{ts}.json",
+                              json.dumps(rec, indent=2, ensure_ascii=False))
 
 
 def write_breakglass_tickets(result, evidence_dir: Path) -> list:
@@ -655,16 +686,15 @@ def write_breakglass_tickets(result, evidence_dir: Path) -> list:
     deadline = (datetime.now() + timedelta(hours=48)).strftime("%Y-%m-%d %H:%M")
     out = []
     for r in result["overrides"]:
-        f = tdir / f"P1-{r['control_id']}-{ts}.ticket.md"
-        f.write_text(
+        f = _atomic_write_text(
+            tdir / f"P1-{r['control_id']}-{ts}.ticket.md",
             "# P1 AUDIT TICKET - break-glass override\n\n"
             f"- Workflow: {result.get('workflow')}\n"
             f"- Control: {r['control_id']} ({r['family']})\n"
             f"- Reason: {r['reason']}\n"
             f"- Opened: {ts}\n"
             f"- HARD follow-up deadline: {deadline} (48 h)\n"
-            "- Action: obtain the missing/expired attestation; close this ticket.\n",
-            encoding="utf-8")
+            "- Action: obtain the missing/expired attestation; close this ticket.\n")
         out.append(f)
     return out
 
@@ -840,6 +870,29 @@ def cmd_selftest(_args) -> int:
         good_yaml = (isinstance(d, dict) and d["attestations"][0]["control_id"] == "SEC-02-ENCRYPTION-AT-REST"
                      and d["attestations"][0]["reviewed_at"] == "2026-09-15")
         print(f"9 yaml-parse: {'OK' if good_yaml else 'BAD'} (expect OK)"); ok &= good_yaml
+
+        # 10/11 concurrency: 4+ sessions started together land in the same UTC
+        # second and must neither crash (WinError 32) nor overwrite each other.
+        import concurrent.futures
+        par = base / "par-evidence"
+        pres = {"workflow": "self-parallel", "verdict": "PASS", "checks": []}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            paths = list(ex.map(
+                lambda _i: write_evidence(pres, base / "ev.txt", b"{}", par), range(8)))
+        uniq = len({p.name for p in paths})
+        on_disk = len(list(par.glob("*.json")))
+        left = len(list(par.glob("*.tmp")))
+        print(f"10 parallel-evidence: {uniq} unique names, {on_disk} files, "
+              f"{left} tmp left (expect 8/8/0)")
+        ok &= uniq == 8 and on_disk == 8 and left == 0
+
+        tpres = {"workflow": "bg-par",
+                 "overrides": [{"control_id": "FIN-01-FINOPS", "family": "FIN", "reason": "x"}]}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            tpaths = list(ex.map(lambda _i: write_breakglass_tickets(tpres, par), range(8)))
+        tuniq = len({p.name for t in tpaths for p in t})
+        print(f"11 parallel-tickets: {tuniq} unique P1 tickets (expect 8)")
+        ok &= tuniq == 8
 
     print(f"SELFTEST={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1

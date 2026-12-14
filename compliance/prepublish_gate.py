@@ -42,6 +42,7 @@ import json
 import os
 import re
 import sys
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -266,6 +267,39 @@ def run_check(manifest: dict, base: Path) -> dict:
     return {"verdict": verdict, "surface": manifest["surface"], "checks": results}
 
 
+# --- concurrency-safe evidence writes ---------------------------------------
+def _claim_path(target: Path) -> Path:
+    """Reserve a free path for `target` via O_EXCL, suffixing -1/-2/... if taken.
+
+    Evidence names carry a UTC second only; parallel gate runs (4+ sessions
+    started together) land in the same second and would otherwise overwrite
+    each other's record, losing the audit trail.
+    """
+    for n in range(1000):
+        cand = target if n == 0 else target.with_name(f"{target.stem}-{n}{target.suffix}")
+        try:
+            fd = os.open(cand, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            continue
+        os.close(fd)
+        return cand
+    raise RuntimeError(f"no free slot for {target.name}")
+
+
+def _atomic_write_text(target: Path, text: str) -> Path:
+    """Write `text` to a claimed path through a private temp file (tmp -> replace)."""
+    tmp = target.with_name(f"{target.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    claimed = _claim_path(target)
+    try:
+        os.replace(tmp, claimed)
+    except Exception:
+        claimed.unlink(missing_ok=True)
+        tmp.unlink(missing_ok=True)
+        raise
+    return claimed
+
+
 def write_evidence(result: dict, manifest_path: Path, manifest_bytes: bytes,
                    evidence_dir: Path) -> Path:
     evidence_dir.mkdir(parents=True, exist_ok=True)
@@ -277,11 +311,8 @@ def write_evidence(result: dict, manifest_path: Path, manifest_bytes: bytes,
         "manifest": str(manifest_path), "manifest_sha256": sha256_bytes(manifest_bytes),
         "checked_at_utc": ts, "checks": result["checks"],
     }
-    target = evidence_dir / f"{art}-{ts}.json"
-    tmp = target.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, target)  # atomic swap
-    return target
+    return _atomic_write_text(evidence_dir / f"{art}-{ts}.json",
+                              json.dumps(record, indent=2, ensure_ascii=False))
 
 
 # --- commands ---------------------------------------------------------------
@@ -374,6 +405,22 @@ def cmd_selftest(_args) -> int:
         r = run_check(gh, base)
         print(f"SELFTEST github-case: GATE={r['verdict']} (expect PASS)")
         ok &= r["verdict"] == "PASS"
+
+        # parallel evidence writes: 4+ sessions started together land in the
+        # same UTC second and must not collide (WinError 32) or overwrite each
+        # other's record.
+        import concurrent.futures
+        par = base / "par-evidence"
+        pres = {"id": "self-parallel", "surface": "github", "verdict": "PASS", "checks": []}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            paths = list(ex.map(
+                lambda _i: write_evidence(pres, base / "app.py", b"{}", par), range(8)))
+        uniq = len({p.name for p in paths})
+        on_disk = len(list(par.glob("*.json")))
+        left = len(list(par.glob("*.tmp")))
+        print(f"SELFTEST parallel-evidence: {uniq} unique names, {on_disk} files, "
+              f"{left} tmp left (expect 8/8/0)")
+        ok &= uniq == 8 and on_disk == 8 and left == 0
 
     print(f"SELFTEST={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
