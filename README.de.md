@@ -13,6 +13,21 @@ mit evidenzbasierter Release-Kontrolle und Transparenz nach EU-KI-Verordnung (Ar
 
 ---
 
+## Schnellstart
+
+```bash
+git clone https://github.com/scopesfrank/hermes-governance-framework
+cd hermes-governance-framework
+python examples/demo_gate.py     # alle vier Gate-Zustände beobachten
+python compliance/gates.py       # Compliance-Gate-Runner (Exit 1 bei Blockierung)
+```
+
+Keine Abhängigkeiten außer einem Standard-Python 3. Design: [ARCHITECTURE.md](ARCHITECTURE.md) ·
+[Gate-Zustandsmaschine](docs/gate-state-machine.md) · Tests: [docs/TESTING.md](docs/TESTING.md) ·
+Threat Model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) · Security: [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md).
+
+---
+
 ## Warum es das gibt
 
 Autonome Agentenflotten können folgenreiche Aktionen ausführen: Inhalte veröffentlichen,
@@ -67,9 +82,9 @@ autorisiert ist**, und zwar mit einem von vier Zuständen:
 Design-Regeln (der wichtige Teil):
 
 - Das Gate ist **schreibgeschützt** (read-only). Es schreibt nie Zustand.
-- Der handelnde Agent schreibt Zustand **nur nach einer erfolgreichen Aktion** - so kann ein
-  fehlgeschlagener Produktivlauf das Signal nicht stillschweigend verbrauchen und das Gate
-  dauerhaft sperren.
+- Der handelnde Agent schreibt Zustand **nur nach einer erfolgreichen Aktion** (plus einmalige
+  Initialisierung bei `BASELINE`) - so kann ein fehlgeschlagener Produktivlauf das Signal nicht
+  stillschweigend verbrauchen und das Gate dauerhaft sperren.
 - Zustand ist **monoton** für gesehene Ereignisse: ids akkumulieren, sie werden nie durch ein
   rollierendes Fenster ersetzt.
 - Bei jeglicher Mehrdeutigkeit ist das Gate **fail-closed** (`ERROR`), nicht fail-open.
@@ -176,6 +191,9 @@ Gate FSM demo - observed transitions
 Raw gate output for scenario 3 (the OPEN transition):
 ------------------------------------------------------------
   GATE=OPEN
+  SIGNAL_SOURCE=<tmp>\signal.txt
+  SIGNAL_STAND=2026-12-14T15:15:19Z
+  STATE_FILE=<tmp>\state.json
   SEEN_BEFORE=2
   IN_SIGNAL_NOW=3
   NEW_EVENTS:
@@ -185,6 +203,8 @@ Raw gate output for scenario 3 (the OPEN transition):
 
 RESULT: all four states observed
 ```
+
+Beispiel-Ausgabe eines Demo-Laufs; `<tmp>` steht für das temporäre Verzeichnis (Pfade und Zeitstempel variieren je Lauf).
 
 ## Herkunft
 
@@ -198,4 +218,4 @@ enthalten.
 
 ## Entwicklung & Provenienz
 
-Dieses Projekt wurde aus Sicherheitsgründen zunächst in einer isolierten lokalen Umgebung entwickelt. Das öffentliche Repository startet mit einem bereinigten Snapshot; es enthält nicht die ursprüngliche private Commit-Historie. Die Weiterentwicklung erfolgt inkrementell in diesem Repository - mit öffentlicher CI, und Release-Tags. Alle Secrets und umgebungsspezifischen Daten wurden vor der Veröffentlichung entfernt.
+Dieses Projekt wurde aus Sicherheitsgründen zunächst in einer isolierten lokalen Umgebung entwickelt. Das öffentliche Repository startet mit einem bereinigten Snapshot; es enthält nicht die ursprüngliche private Commit-Historie. Die Weiterentwicklung erfolgt inkrementell in diesem Repository - mit öffentlicher CI, und Release-Tags. Alle Secrets und Zugangsdaten wurden vor der Veröffentlichung entfernt; absolute lokale Pfade sind sanitisiert.

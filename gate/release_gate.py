@@ -84,6 +84,9 @@ def load_state(state_path: Path) -> dict:
 
 
 def decide(seen: set[str], now: list[str]) -> str:
+    # Membership comparison by design; the freshness property (a "new" id must be younger
+    # than the newest id ever seen) is an upstream/adapter requirement - see
+    # docs/gate-state-machine.md (invariant 5) and docs/production-hardening.md.
     if not seen:
         return "BASELINE"
     if set(now) - seen:

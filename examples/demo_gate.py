@@ -48,7 +48,7 @@ def main() -> int:
         signal.write_text("vid-001\nvid-002\n", encoding="utf-8")
         observed, _ = run_gate(signal, state)
         results.append(("1. first run (no state yet)", observed, observed == "BASELINE"))
-        # The acting agent records state only after a successful action:
+        # The acting agent records the baseline state once (no action in BASELINE):
         state.write_text(json.dumps({"seen_ids": ["vid-001", "vid-002"]}), encoding="utf-8")
 
         # --- Scenario 2: same signal again -> CLOSED ------------------------

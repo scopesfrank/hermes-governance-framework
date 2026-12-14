@@ -78,8 +78,9 @@ right now**, and it does so with one of four states:
 Design rules (the important part):
 
 - The gate is **read-only**. It never writes state.
-- The acting agent writes state **only after a successful action** - so a failed production run
-  cannot silently consume the signal and lock the gate forever.
+- The acting agent writes state **only after a successful action** (plus a one-time
+  initialization at `BASELINE`), so a failed production run cannot silently consume the
+  signal and lock the gate forever.
 - State is **monotonic** for seen events: ids accumulate, they are never replaced by a rolling window.
 - On any ambiguity the gate is **fail-closed** (`ERROR`), not fail-open.
 
@@ -184,6 +185,9 @@ Gate FSM demo - observed transitions
 Raw gate output for scenario 3 (the OPEN transition):
 ------------------------------------------------------------
   GATE=OPEN
+  SIGNAL_SOURCE=<tmp>\signal.txt
+  SIGNAL_STAND=2026-12-14T15:15:19Z
+  STATE_FILE=<tmp>\state.json
   SEEN_BEFORE=2
   IN_SIGNAL_NOW=3
   NEW_EVENTS:
@@ -193,6 +197,8 @@ Raw gate output for scenario 3 (the OPEN transition):
 
 RESULT: all four states observed
 ```
+
+Example output from a demo run; `<tmp>` stands for the temporary directory (paths and timestamps vary per run).
 
 ## Origin
 
@@ -205,4 +211,4 @@ no production code, data or credentials are included.
 
 ## Development & provenance
 
-This project was initially developed in an isolated local environment for security reasons. The public repository starts with a sanitized snapshot; it does not contain the original private commit history. Future development is done incrementally in this repository with public CI, and release tags. All secrets and environment-specific data were removed before publication.
+This project was initially developed in an isolated local environment for security reasons. The public repository starts with a sanitized snapshot; it does not contain the original private commit history. Future development is done incrementally in this repository with public CI, and release tags. All secrets and credentials were removed before publication; absolute local paths are sanitized.

@@ -4,7 +4,8 @@ This repository is a **sanitized reference extract** of an internal multi-agent 
 system. It is published for demonstration and educational purposes.
 
 - All identifiers, personal names, e-mail addresses, account/channel IDs, video/asset IDs,
-  internal file paths, hostnames and IP addresses have been **removed or genericized**.
+  internal file paths, hostnames and IP addresses have been **removed or genericized** -
+  the author's own name and profile link appear only in `LICENSE` and `SECURITY.md` (intentional).
 - No production source code, customer data, credentials or secrets are included.
 - The state machine, policy text and compliance examples are **adaptations**, not verbatim
   copies of any production file.

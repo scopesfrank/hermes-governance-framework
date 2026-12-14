@@ -14,7 +14,8 @@ question: *is the action authorized right now?*
 | `ERROR` | Signal could not be retrieved or parsed. Fail-closed. | **No** |
 
 The gate emits exactly one of these to stdout, followed by machine-readable evidence lines
-(`REASON`, `SEEN_BEFORE`, `IN_SIGNAL_NOW`, the event list, and an `INSTRUCTION` line).
+(`SIGNAL_SOURCE`, `SIGNAL_STAND`, `STATE_FILE`, `SEEN_BEFORE`, `IN_SIGNAL_NOW`, the event list,
+and an `INSTRUCTION` line; on `ERROR` a `REASON` line is added).
 
 ## Transition table
 
@@ -31,14 +32,17 @@ the current signal.
 ## Invariants (the design rules that matter)
 
 1. **The gate is read-only.** It never writes the state file. Separation of "decide" from "record".
-2. **State advances only after a *successful* action.** The acting agent writes state after the
-   action succeeds - so a failed production run cannot consume the signal and lock the gate.
+2. **State advances only after a *successful* action** (exception: the one-time `BASELINE`
+   initialization). The acting agent writes state after the action succeeds - so a failed
+   production run cannot consume the signal and lock the gate.
 3. **Monotonic membership.** Seen ids **accumulate**; a rolling upstream window must never replace
    the set. Otherwise a window shift (an item dropping out) looks like a brand-new event.
 4. **Fail-closed.** Any unreachable/unparsable/ambiguous signal → `ERROR`, never `OPEN`.
 5. **Freshness, not just difference.** Membership alone is not enough: a "new" id should also be
-   *younger* than the newest id ever seen. Comparing sets alone turns every upstream window
-   movement (takedown, unlisting, duplicate removal) into a false trigger.
+   *younger* than the newest id ever seen - comparing sets alone turns every upstream window
+   movement (takedown, unlisting, duplicate removal) into a false trigger. The reference gate
+   itself applies membership comparison; the freshness property is an upstream/adapter
+   requirement (see `docs/production-hardening.md`).
 6. **Honest reporting.** The gate prints what it measured, so a decision can be reconstructed
    without re-running it.
 
