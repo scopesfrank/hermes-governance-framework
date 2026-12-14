@@ -1,19 +1,19 @@
-# Test-Evidenz — hermes-governance-framework
+# Test-Evidenz - hermes-governance-framework
 
-> Automatisch erzeugt von `tools/test-evidence/gen_evidence.py` — reproduzierbar, nicht handgepflegt.
+> Automatisch erzeugt vom lokalen Tool `gen_evidence.py` (nicht Teil dieses Repos) - reproduzierbar, nicht handgepflegt.
 
 ## Metadaten
 
-- **Lauf (CET):** 2026-12-11T15:08:00+0100
+- **Lauf (CET):** 2026-12-14T16:54:34+0100
 - **Testbefehl:** `python compliance/gates.py`
-- **Commit:** `bc28ed498f2b5e73173ced9766c9e411d5b75f05` (main)
-- **Commit-Zeitstempel:** 2026-12-11T14:10:45+01:00
+- **Commit:** `c521503c37a2f5ab538c02e2085242c2cf0ad4d4` (main)
+- **Commit-Zeitstempel:** 2026-12-14T16:20:07+01:00
 - **Working tree dirty:** nein
 - **Status:** `pass`
 - **Exit-Code:** 0
-- **Dauer:** 1.0 s
-- **Roh-Log:** `run-20261211T150805.log` (524 bytes)
-- **SHA256 (Log):** `3c5ab580e3385c949d494fec86c9f877d2967c2072e910c42b28f3ff7abc0d95`
+- **Dauer:** 1.1 s
+- **Roh-Log:** `test-evidence/run-20261214T165438.log` (509 bytes)
+- **SHA256 (Log):** `5d7d203e0f0a4670d65765ffcd9ee93c4f6231c9af8c009661b194d246cdc638`
 
 ## Ergebnis
 
