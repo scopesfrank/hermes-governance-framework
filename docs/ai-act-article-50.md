@@ -4,14 +4,20 @@
 > official regulation text and qualified counsel.
 
 Article 50 of the EU AI Act sets **transparency obligations**. For a system that *generates or
-manipulates* content, the two practically relevant duties are:
+manipulates* content, the three practically relevant duties are:
 
+- **Art. 50(2)** - providers of AI systems that generate synthetic audio, image, video or text
+  content must mark the outputs in a machine-readable format and make them detectable as
+  artificially generated or manipulated.
 - **Art. 50(4)** - deployers of AI systems that generate or manipulate image, audio or video
-  content constituting a deep fake must disclose that the content is artificially generated or
-  manipulated.
-- **Art. 50(5)** - where content is generated or manipulated and published to inform the public,
-  the disclosure must be made **in a clear and distinguishable manner, at the latest at the time
-  of the first interaction or exposure**, and be **accessible** without special aids.
+  content constituting a deep fake must disclose that the content has been artificially
+  generated or manipulated; the same paragraph covers AI-generated text published to inform
+  the public on matters of public interest (unless a natural or legal person holds editorial
+  responsibility after human review).
+- **Art. 50(5)** - the information required under paragraphs 1 to 4 must be provided to the
+  persons concerned **in a clear and distinguishable manner, at the latest at the time of the
+  first interaction or exposure**, and must conform to the applicable **accessibility**
+  requirements.
 
 (Clause numbering follows the widely used reading of the final text; confirm the exact wording
 against the current official text.)
