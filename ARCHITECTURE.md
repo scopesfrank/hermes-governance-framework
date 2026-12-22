@@ -35,6 +35,24 @@ Two channels, deliberately separated:
 
 This avoids context bloat, avoids divergent copies, and makes every handover auditable.
 
+The dispatcher renders that brief from the separate fields; a hand-built brief with invented
+separators or role markers is not a valid handover.
+
+Each run carries an **authorization record** - bot, root, permitted target paths, permitted
+operations, output format, `max_turns`, run budget. A missing or invalid record fails closed:
+the run does not start. Each order holds one lock for its whole run, so the same order cannot
+run twice in parallel; write blocks are parsed only from the worker result and applied only to
+the declared target paths.
+
+The **budget gate** runs before the start as arithmetic, not as a model tier: a worst-case
+estimate from a local price table times `max_calls`, checked against the per-run cap and the
+daily cap, with a reservation per run. It fails closed when a call cannot be estimated (no
+known price) while a cap is set, and also when the budget configuration itself is missing or
+unreadable; there is no tier block against expensive models.
+
+Run discipline: a sha256 baseline and a backup precede the wave; each wave gets a checkpoint and
+a rollback report; at most two correction loops.
+
 ## 3. Shared state discipline
 
 - Before touching shared state, an agent re-reads it - never works from its own last snapshot.
@@ -42,6 +60,15 @@ This avoids context bloat, avoids divergent copies, and makes every handover aud
 - Obsolete processes (watchers, duplicate dispatches) are stopped **before** a new version starts.
 - Ordering rule for start/stop jobs: put the **stop** job in place *before* the start job
   ("bar the door before opening it"); the start job re-checks the stop flag when it wakes.
+- **Shared knowledge store with write scopes.** One shared knowledge store (a Markdown wiki with
+  an FTS5 index); every agent reads the same content with its own index. Write access exists only
+  in the agent's own namespace `memory/<profile>`; the curated central pages are changed only by
+  the orchestrator within the approved scope; the read-only analyst has no write access, not even
+  through the wiki write tool. The boundary is set by a per-profile `memory_dir` and by tool
+  hooks, not by rule text alone. Knowledge hygiene: durable pages carry metadata (title, owner,
+  status `verified|draft|superseded`, `last_verified`, source, `review_interval_days`, tags);
+  overdue pages (`last_verified + review_interval_days < today`) are reported in the regular
+  report.
 
 ## 4. Release control
 
@@ -73,13 +100,45 @@ Consequential actions (publishing, deploying, spending) pass through the gate
 - Success is measured by *effect* (did the external state change as intended?), not by a
   tool's "ok" message.
 
-## 7. What this buys you
+## 7. Guard layer
+
+A pre-tool-call hook layer applies the boundaries per profile at the tool level, independent of
+what the model decides:
+
+- **Dispatch-side toolset scoping and a hook-enforced tool allowlist.** The dispatcher sets the
+  effective toolset before the run starts: the toolset is declared, and only permitted tools are
+  handed to the run. The pre-tool-call hook then enforces the runtime allowlist - a read-only
+  allowlist for the analysis profile - and anything not on the list is blocked before it runs.
+- **No approval bypass.** Call sites that would disable approval (yolo-style flags, approval-mode
+  overrides, auto-accept hooks) are scanned for and reported; the guard carries no in-band
+  override, so no file an agent can create turns a control off.
+- **Skill/allowlist-bypass protection.** Skill files are scanned for instructions that prescribe an
+  approval bypass: a prescriptive hit is a finding, a stated prohibition is not.
+- **Dispatch-path guard.** Call sites that start a bot directly instead of through the approved
+  dispatcher are located and reported.
+- **Read-only guard for the analysis agent.** The analysis profile runs under a read-only
+  allowlist; every mutating or executing tool is hard-blocked before it runs, regardless of the
+  toolset list.
+- **Pod/render guard for the 3D run.** A hook keeps the 3D profile off the local renderer and
+  names the approved remote path in the block message.
+- **Masking before the model context.** Long tool outputs are sanitized before they enter the model
+  context: secrets and PII patterns (e-mail, phone, IBAN, card-like numbers) are
+  replaced, with explicit exemptions for UUIDs, hashes, ISO timestamps and technical IDs, and long
+  file listings collapse to a single summary line.
+
+## 8. Orchestrator script boundary
+
+The orchestrator does not author fleet or pipeline scripts and does not change their logic.
+Every script creation and every logic change goes to the build specialist. The orchestrator
+executes the scripts and sets at most configuration values (for example caps and switches).
+
+## 9. What this buys you
 
 - A single accountable owner per action.
 - Every consequential action authorized by an explicit, inspectable state - never by a heuristic.
 - A written trail of *why* each action was allowed, refused, or failed closed.
 
-## 8. Known limits (and why we publish them)
+## 10. Known limits (and why we publish them)
 
 The gate is a reference implementation, not a finished production service. Three
 failure modes appear at the state boundary once the pattern runs live - and each has

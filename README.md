@@ -112,6 +112,13 @@ Full definition and transition table: [`docs/gate-state-machine.md`](docs/gate-s
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the abstracted fleet design and
 [`docs/governance-policy.md`](docs/governance-policy.md) for the policy that binds it.
 
+Three boundaries keep the layers honest: a **shared knowledge store** with per-agent write scopes;
+a **dispatch core** that renders each handover from separate fields, requires a per-run
+authorization record and reserves budget by arithmetic before the start; and a **guard layer** of
+pre-tool-call hooks that scopes toolsets, refuses approval bypasses, keeps the analysis agent
+read-only and masks secrets/PII before the model context. The orchestrator authors no fleet or
+pipeline scripts - those belong to the build specialist.
+
 ## EU AI Act - Article 50
 
 Article 50 governs **transparency obligations** for AI systems that generate or manipulate

@@ -117,6 +117,13 @@ Vollständige Definition und Übergangstabelle: [`docs/gate-state-machine.md`](d
 Siehe [`ARCHITECTURE.md`](ARCHITECTURE.md) für das abstrahierte Flotten-Design und
 [`docs/governance-policy.md`](docs/governance-policy.md) für die Policy, die es bindet.
 
+Drei Grenzen halten die Schichten ehrlich: ein **gemeinsamer Wissensspeicher** mit Schreibgrenzen
+je Agent; ein **Dispatch-Kern**, der jede Übergabe aus getrennten Feldern rendert, je Lauf einen
+Autorisationsdatensatz verlangt und Budget vor dem Start per Arithmetik reserviert; und eine
+**Guard-Schicht** aus pre-tool-call-Hooks, die Toolsets begrenzt, Freigabeumgehungen ablehnt, den
+Analyse-Agenten nur lesend hält und Secrets/PII vor dem Modellkontext maskiert. Der Orchestrator
+schreibt keine Flotten-/Pipeline-Skripte - das ist Aufgabe des Build-Spezialisten.
+
 ## EU-KI-Verordnung - Artikel 50
 
 Artikel 50 regelt **Transparenzpflichten** für KI-Systeme, die Inhalte erzeugen oder

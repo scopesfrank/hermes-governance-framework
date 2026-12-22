@@ -5,6 +5,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Documented the current architecture delta: a shared knowledge store with per-agent write scopes
+  and page metadata/hygiene; a dispatch core with a per-run authorization record; a fail-closed
+  budget gate (worst-case estimate from a local price table against the per-run and daily cap) and
+  run discipline (baseline hash, backup, checkpoint/rollback per wave); a guard layer of
+  pre-tool-call hooks; and the orchestrator's script boundary.
+  Files: `ARCHITECTURE.md`, `README.md`, `README.de.md`.
+
 ### Changed
 - Aligned the handover and escalation rules with the current team protocol: a task handover is
   passed as **separate fields** (objective / facts / output format / deadline) instead of a
