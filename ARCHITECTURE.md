@@ -44,6 +44,11 @@ the run does not start. Each order holds one lock for its whole run, so the same
 run twice in parallel; write blocks are parsed only from the worker result and applied only to
 the declared target paths.
 
+**Direct path for tool-less orders.** A handover whose result is only a write block needs no
+agent loop: the authorization record marks it as tool-less, and the dispatcher places exactly one
+model call without tools for it, straight against the API. Which path a run takes is decided by
+the dispatcher from the record, not by the caller.
+
 The **budget gate** runs before the start as arithmetic, not as a model tier: a worst-case
 estimate from a local price table times `max_calls`, checked against the per-run cap and the
 daily cap, with a reservation per run. It fails closed when a call cannot be estimated (no
@@ -103,12 +108,27 @@ Consequential actions (publishing, deploying, spending) pass through the gate
 ## 7. Guard layer
 
 A pre-tool-call hook layer applies the boundaries per profile at the tool level, independent of
-what the model decides:
+what the model decides. The dispatcher declares the effective toolset before the run starts and
+hands only permitted tools to the run; the hook then enforces the policy below. Tools are grouped
+into capability classes (read, write, execute, delegate, browser, cron, skill, connections, GUI
+and others), so a control is attached to a capability, not to a single tool name:
 
-- **Dispatch-side toolset scoping and a hook-enforced tool allowlist.** The dispatcher sets the
-  effective toolset before the run starts: the toolset is declared, and only permitted tools are
-  handed to the run. The pre-tool-call hook then enforces the runtime allowlist - a read-only
-  allowlist for the analysis profile - and anything not on the list is blocked before it runs.
+- **Default-deny policy engine per profile.** Each profile has a base allowlist plus additive
+  overrides. Any tool that is not on the profile's list is blocked before execution, with the
+  tool name, the reason and the path to approval. Inner calls made through the generic
+  tool-bridge tool are checked against the same allowlist; nested calls are not permitted.
+- **Central path resolver.** Before every path check (safe roots, protected paths,
+  self-protection) the path is resolved: environment variables, the user home, drive-letter
+  form, `.` and `..`, symlinks and case. A path that cannot be resolved is refused.
+- **Secret read boundary.** Reading known secret files is blocked. In terminal commands, any
+  secret reference is blocked with every verb.
+- **Terminal write boundary.** Redirects, copy/move, in-place editors and `tee` resolve their
+  target and are blocked outside the safe roots (scratch/temp); the contract path for file
+  changes remains the file-write tool.
+- **Git state protection.** History or state destruction, force/delete/mirror/index pushes,
+  hook-path bypasses and bypass forms of the secret scan are blocked.
+- **Self-protection.** The guard, its configuration and the rule files cannot be written by an
+  agent.
 - **No approval bypass.** Call sites that would disable approval (yolo-style flags, approval-mode
   overrides, auto-accept hooks) are scanned for and reported; the guard carries no in-band
   override, so no file an agent can create turns a control off.

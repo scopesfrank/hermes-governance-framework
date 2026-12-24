@@ -6,11 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Documented the current architecture delta: a shared knowledge store with per-agent write scopes
-  and page metadata/hygiene; a dispatch core with a per-run authorization record; a fail-closed
-  budget gate (worst-case estimate from a local price table against the per-run and daily cap) and
-  run discipline (baseline hash, backup, checkpoint/rollback per wave); a guard layer of
-  pre-tool-call hooks; and the orchestrator's script boundary.
+- Documented the current architecture delta (2026-12-24): a shared knowledge store with per-agent
+  write scopes and page metadata/hygiene; a dispatch core with a per-run authorization record and
+  a direct path for tool-less write-block orders (one model call without tools, chosen by the
+  dispatcher from the record); a fail-closed budget gate (worst-case estimate from a local price
+  table against the per-run and daily cap) and run discipline (baseline hash, backup,
+  checkpoint/rollback per wave); a guard layer of pre-tool-call hooks with a default-deny
+  allowlist policy engine per profile, a central path resolver, a secret read boundary, a
+  terminal write boundary limited to safe roots, git state protection and self-protection; and
+  the orchestrator's script boundary.
   Files: `ARCHITECTURE.md`, `README.md`, `README.de.md`.
 
 ### Changed

@@ -114,9 +114,12 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the abstracted fleet design and
 
 Three boundaries keep the layers honest: a **shared knowledge store** with per-agent write scopes;
 a **dispatch core** that renders each handover from separate fields, requires a per-run
-authorization record and reserves budget by arithmetic before the start; and a **guard layer** of
-pre-tool-call hooks that scopes toolsets, refuses approval bypasses, keeps the analysis agent
-read-only and masks secrets/PII before the model context. The orchestrator authors no fleet or
+authorization record, routes tool-less write-block orders straight to a single model call without
+tools, and reserves budget by arithmetic before the start; and a **guard layer** of
+pre-tool-call hooks that enforce a default-deny allowlist per profile with a central path
+resolver, block terminal writes outside the safe roots, protect the guard and its rule files
+from agent writes, refuse approval bypasses, keep the analysis agent read-only and mask
+secrets/PII before the model context. The orchestrator authors no fleet or
 pipeline scripts - those belong to the build specialist.
 
 ## EU AI Act - Article 50
