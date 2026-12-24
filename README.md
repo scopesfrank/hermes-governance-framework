@@ -217,8 +217,6 @@ The patterns here were distilled from a private multi-agent orchestration system
 real, governed content pipeline. This repository is the **sanitized, reusable extract** -
 no production code, data or credentials are included.
 
-##
-
 ## Development & provenance
 
 This project was initially developed in an isolated local environment for security reasons. The public repository starts with a sanitized snapshot; it does not contain the original private commit history. Future development is done incrementally in this repository with public CI, and release tags. All secrets and credentials were removed before publication; absolute local paths are sanitized.
