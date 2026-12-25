@@ -18,6 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Files: `ARCHITECTURE.md`, `README.md`, `README.de.md`.
 
 ### Changed
+- Documented the architecture state of 2026-12-25: a development order now runs in its own git
+  worktree from the current working state (including uncommitted work), based on a snapshot commit
+  under `refs/dispatch/base/<task_id>`; the bot does not commit or merge, the delivery is the
+  non-empty diff in the worktree, and the authorization schema `dispatch-auth/3` carries optional
+  lock paths (hard block before landing) and checks as argument lists instead of a target path list
+  and write blocks; the dispatcher lands by compare-and-swap (`git apply --3way`, `needs-rebase` on
+  divergence) with a checkpoint under `refs/dispatch/landed/<task_id>` and
+  `<repo>/_dispatch/<task_id>/`, and worktrees are kept for 7 days. Delegated ethics reviews
+  (`ETH-01`, `ETH-02`, `ETH-03`) now go to the `previewer` profile instead of the compliance
+  reviewer, and version-bound attestations with `scope_columns` are hashed only over the projected
+  columns, so run bookkeeping (IDs, status, timestamps) does not invalidate a review while a change
+  to the reviewed content does.
+  Files: `ARCHITECTURE.md`, `README.md`, `README.de.md`, `CHANGELOG.md`,
+  `compliance/workflow_gate.py`.
 - Aligned the handover and escalation rules with the current team protocol: a task handover is
   passed as **separate fields** (objective / facts / output format / deadline) instead of a
   hand-built `TASK: ... | OWNER: ... | DUE: ...` string, and escalation now goes to the

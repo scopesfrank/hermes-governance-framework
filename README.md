@@ -115,7 +115,9 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the abstracted fleet design and
 Three boundaries keep the layers honest: a **shared knowledge store** with per-agent write scopes;
 a **dispatch core** that renders each handover from separate fields, requires a per-run
 authorization record, routes tool-less write-block orders straight to a single model call without
-tools, and reserves budget by arithmetic before the start; and a **guard layer** of
+tools, and reserves budget by arithmetic before the start; a development order instead runs in a
+git worktree from the current working state, the bot does not commit, the delivery is the non-empty
+diff, and landing is a compare-and-swap by the dispatcher; and a **guard layer** of
 pre-tool-call hooks that enforce a default-deny allowlist per profile with a central path
 resolver, block terminal writes outside the safe roots, protect the guard and its rule files
 from agent writes, refuse approval bypasses, keep the analysis agent read-only and mask

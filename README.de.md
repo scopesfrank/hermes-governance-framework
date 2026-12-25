@@ -120,13 +120,15 @@ Siehe [`ARCHITECTURE.md`](ARCHITECTURE.md) für das abstrahierte Flotten-Design 
 Drei Grenzen halten die Schichten ehrlich: ein **gemeinsamer Wissensspeicher** mit Schreibgrenzen
 je Agent; ein **Dispatch-Kern**, der jede Übergabe aus getrennten Feldern rendert, je Lauf einen
 Autorisationsdatensatz verlangt, tool-lose Schreibblock-Aufträge direkt an genau einen
-Modellaufruf ohne Werkzeuge leitet und Budget vor dem Start per Arithmetik reserviert; und eine
-**Guard-Schicht** aus pre-tool-call-Hooks, die je Profil eine Default-Deny-Allowlist mit
-zentralem Pfad-Resolver durchsetzen, Terminal-Schreibzugriffe außerhalb der sicheren Wurzeln
-blockieren, Guard und Regeldateien vor Agent-Schreibzugriffen schützen, Freigabeumgehungen
-ablehnen, den Analyse-Agenten nur lesend halten und Secrets/PII vor dem Modellkontext
-maskieren. Der Orchestrator schreibt keine Flotten-/Pipeline-Skripte - das ist Aufgabe des
-Build-Spezialisten.
+Modellaufruf ohne Werkzeuge leitet und Budget vor dem Start per Arithmetik reserviert; ein
+Entwicklungsauftrag läuft stattdessen in einem Git-Worktree vom aktuellen Arbeitsstand, der Bot
+committet nicht, die Lieferung ist der nicht-leere Diff, und die Landung ist ein Compare-and-Swap
+durch den Dispatcher; und eine **Guard-Schicht** aus pre-tool-call-Hooks, die je Profil eine
+Default-Deny-Allowlist mit zentralem Pfad-Resolver durchsetzen, Terminal-Schreibzugriffe
+außerhalb der sicheren Wurzeln blockieren, Guard und Regeldateien vor Agent-Schreibzugriffen
+schützen, Freigabeumgehungen ablehnen, den Analyse-Agenten nur lesend halten und Secrets/PII
+vor dem Modellkontext maskieren. Der Orchestrator schreibt keine Flotten-/Pipeline-Skripte - das
+ist Aufgabe des Build-Spezialisten.
 
 ## EU-KI-Verordnung - Artikel 50
 

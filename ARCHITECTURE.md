@@ -58,6 +58,30 @@ unreadable; there is no tier block against expensive models.
 Run discipline: a sha256 baseline and a backup precede the wave; each wave gets a checkpoint and
 a rollback report; at most two correction loops.
 
+**Worktree delivery contract for development orders.** A development or writing order gets its own
+git worktree from the current working state of the project, including uncommitted work. The base is
+a commit object built from a temporary `GIT_INDEX_FILE` (`git add -A`, `git write-tree`,
+`git commit-tree` with `HEAD` as parent), referenced as `refs/dispatch/base/<task_id>`. The bot
+works in the worktree with its normal tools and does not commit or merge. The delivery is the
+non-empty diff in the worktree working tree; an empty diff is a failure. The authorization schema
+`dispatch-auth/3` carries no target path list and no write blocks: optional lock paths and checks
+as argument lists (no shell strings). Lock paths are a hard block before landing, with defaults for
+`.env*`, `api/config.php`, `*.pem`, `*.key`, `.git/`, `.github/`, `package-lock.json`,
+`pnpm-lock.yaml`, `yarn.lock`, `node_modules/`, `dist/` and `build/`. The delivery evidence is
+deterministic via git: `git status --porcelain`, `git diff HEAD --binary` (including `git add -N`
+for new files) and a sha256 over the diff. Exit code and stdout hash of each check go into the
+log, and a failing check prevents landing.
+
+Landing is done only by the dispatcher, as compare-and-swap: if the live working tree has diverged
+from the base snapshot, the order becomes `needs-rebase` and nothing is overwritten automatically.
+Otherwise the dispatcher applies the delivered diff to the live working tree (`git apply --3way`)
+and then compares the hashes of the affected targets. A checkpoint precedes landing: ref
+`refs/dispatch/landed/<task_id>`, the patch file and a manifest under `<repo>/_dispatch/<task_id>/`.
+Rollback reverts the patch with `git apply -R` or resets the ref, verified via hashes. Worktrees are
+kept for 7 days and cleaned up only through the dispatcher manifest; the dispatcher is the only
+writer to the live repository. Deliberately open: OS isolation of the runs is deferred, and landing
+as a commit plus merge (variant 2) is not implemented yet.
+
 ## 3. Shared state discipline
 
 - Before touching shared state, an agent re-reads it - never works from its own last snapshot.
@@ -85,6 +109,11 @@ Consequential actions (publishing, deploying, spending) pass through the gate
 3. On `CLOSED`/`BASELINE` it reports and stops. On `ERROR` it fails closed and reports honestly.
 4. State is advanced **only after** a successful action.
 5. A human approval step is the final gate for anything public.
+
+Delegated ethics reviews (`ETH-01`, `ETH-02`, `ETH-03`) are dispatched to the `previewer` profile
+instead of a separate compliance reviewer. Version-bound attestations with declared `scope_columns`
+are hashed only over the projected columns, so run bookkeeping (IDs, status, timestamps) does not
+invalidate a review, while a change to the reviewed content does.
 
 ## 5. Safety invariants (non-negotiable)
 

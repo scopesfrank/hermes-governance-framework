@@ -70,9 +70,9 @@ CONTROLS = {
     "SEC-01-LEAST-PRIVILEGE":    dict(family="Security",     title="Least-privilege access review",       dynamics="time", ttl_days=180, scope_bound=True),
     "SEC-02-ENCRYPTION-AT-REST": dict(family="Security",     title="Encryption at rest (AES-256)",          dynamics="time", ttl_days=180, scope_bound=True),
     "SEC-03-BACKUP-RESTORE":     dict(family="Security",     title="Backup restore drill succeeded",        dynamics="time", ttl_days=180, scope_bound=False),
-    "ETH-01-BIAS-REVIEW":        dict(family="Ethics",       title="Bias / representativeness review",      dynamics="version", ttl_days=None, scope_bound=True, delegate="qwen"),
-    "ETH-02-CONTEXT-REVIEW":     dict(family="Ethics",       title="Context & causality review",            dynamics="version", ttl_days=None, scope_bound=True, delegate="qwen"),
-    "ETH-03-TRANSPARENCY":       dict(family="Ethics",       title="Stakeholder transparency artifact",     dynamics="time", ttl_days=180, scope_bound=False, delegate="qwen"),
+    "ETH-01-BIAS-REVIEW":        dict(family="Ethics",       title="Bias / representativeness review",      dynamics="version", ttl_days=None, scope_bound=True, delegate="previewer"),
+    "ETH-02-CONTEXT-REVIEW":     dict(family="Ethics",       title="Context & causality review",            dynamics="version", ttl_days=None, scope_bound=True, delegate="previewer"),
+    "ETH-03-TRANSPARENCY":       dict(family="Ethics",       title="Stakeholder transparency artifact",     dynamics="time", ttl_days=180, scope_bound=False, delegate="previewer"),
     "ARC-01-SCALABILITY":        dict(family="Architecture", title="Scalability / performance review",      dynamics="time", ttl_days=180, scope_bound=True),
     "ARC-02-METADATA-CATALOG":   dict(family="Architecture", title="Metadata catalog / definitions",        dynamics="time", ttl_days=90,  scope_bound=False),
     "FIN-01-FINOPS":             dict(family="Architecture", title="FinOps / cost-efficiency review",       dynamics="time", ttl_days=90,  scope_bound=False),
@@ -454,7 +454,11 @@ def normalize_attestations(manifest) -> dict:
 
 def current_scope_hash(cid: str, manifest: dict, base: Path):
     """Current scope hash: explicit value, else sha256 of a declared file
-    (version-bound controls: change the data/model -> attestation invalidates)."""
+    (version-bound controls: change the data/model -> attestation invalidates).
+    If scope_columns are declared for the control, the hash is computed over a
+    canonical projection of ONLY those columns - so operational bookkeeping that
+    changes on every run (ids/status/timestamps) does not invalidate the review,
+    while the reviewed content itself still does."""
     v = (manifest.get("scope_hashes") or {}).get(cid)
     if v:
         return str(v)
@@ -462,6 +466,16 @@ def current_scope_hash(cid: str, manifest: dict, base: Path):
     if fp:
         p = resolve(base, fp)
         if p.is_file():
+            cols = (manifest.get("scope_columns") or {}).get(cid)
+            if cols:
+                try:
+                    rows = load_rows(p)
+                    proj = [{c: r.get(c) for c in cols} for r in rows]
+                    blob = json.dumps(proj, ensure_ascii=False, sort_keys=True,
+                                      separators=(",", ":"))
+                    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+                except Exception:  # noqa: BLE001  -> fall back to whole-file hash
+                    pass
             return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
     return None
 
@@ -734,7 +748,7 @@ def cmd_check(args) -> int:
 
 
 def cmd_request_reviews(args) -> int:
-    """Dispatch missing/invalid delegated reviews (e.g. ethics -> qwen)."""
+    """Dispatch missing/invalid delegated reviews (e.g. ethics -> previewer)."""
     import subprocess
     mp = Path(args.manifest)
     if not mp.is_file():
@@ -820,7 +834,7 @@ def cmd_selftest(_args) -> int:
             m = {"workflow": kw.get("workflow", "st"), "author": "author-1", "triggered_by": "ci",
                  "datasets": kw.get("datasets", [dict(ds)]), "attestations": atts,
                  "scope_hashes": dict(scope),
-                 "review_delegates": {"ETH-01-BIAS-REVIEW": "qwen", "ETH-02-CONTEXT-REVIEW": "qwen", "ETH-03-TRANSPARENCY": "qwen"}}
+                 "review_delegates": {"ETH-01-BIAS-REVIEW": "previewer", "ETH-02-CONTEXT-REVIEW": "previewer", "ETH-03-TRANSPARENCY": "previewer"}}
             if "break_glass" in kw:
                 m["break_glass"] = kw["break_glass"]
             return m
@@ -906,7 +920,7 @@ def main(argv=None) -> int:
     c.add_argument("--evidence-dir", default=str(Path(__file__).resolve().parent / "evidence"))
     c.add_argument("--no-evidence", action="store_true")
     c.add_argument("--quiet", action="store_true")
-    r = sub.add_parser("request-reviews", help="dispatch delegated reviews (e.g. qwen)")
+    r = sub.add_parser("request-reviews", help="dispatch delegated reviews (e.g. previewer)")
     r.add_argument("manifest")
     r.add_argument("--execute", action="store_true", help="actually run the reviewer agent")
     sub.add_parser("selftest")
