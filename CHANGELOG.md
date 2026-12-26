@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or an unresolved conflict between two specialists, with **two correction loops per task by
   default** (raisable by the requester) and a per-task budget in tokens **and** time.
   Files: `ARCHITECTURE.md`, `docs/governance-policy.md`, `README.md`, `README.de.md`.
+- Documented the guard delta of 2026-12-26: per-profile deny rules (the mutating kanban write
+  tools are withheld from the read-only profile and checked before the allowlist), name
+  validation of the path leaf (bracket, placeholder and mask tokens are refused) and the local
+  destinations of the network tools (`curl -o/-O/--output`, `wget -O`, `scp`) resolved against
+  the same safe roots as the terminal write boundary.
+  Files: `ARCHITECTURE.md`.
 
 ## [0.1.0] - 2026-12-10
 Initial public snapshot (sanitized). The repository does not contain the original private

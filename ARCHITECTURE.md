@@ -146,14 +146,19 @@ and others), so a control is attached to a capability, not to a single tool name
   overrides. Any tool that is not on the profile's list is blocked before execution, with the
   tool name, the reason and the path to approval. Inner calls made through the generic
   tool-bridge tool are checked against the same allowlist; nested calls are not permitted.
+  Per-profile deny rules are enforced before that allowlist: the mutating kanban write tools
+  are withheld from the read-only profile even where the base list carries them.
 - **Central path resolver.** Before every path check (safe roots, protected paths,
   self-protection) the path is resolved: environment variables, the user home, drive-letter
-  form, `.` and `..`, symlinks and case. A path that cannot be resolved is refused.
+  form, `.` and `..`, symlinks and case. A path that cannot be resolved is refused; so is a
+  path whose leaf carries a bracket, placeholder or mask token (`[NUM]`, `<name>`, `~H-NUMB~`).
 - **Secret read boundary.** Reading known secret files is blocked. In terminal commands, any
   secret reference is blocked with every verb.
 - **Terminal write boundary.** Redirects, copy/move, in-place editors and `tee` resolve their
   target and are blocked outside the safe roots (scratch/temp); the contract path for file
-  changes remains the file-write tool.
+  changes remains the file-write tool. The same boundary covers where the network tools
+  write: the local destinations of `curl -o/-O/--output`, `wget -O/--output-document` and
+  `scp` resolve against the same roots and are blocked outside them.
 - **Git state protection.** History or state destruction, force/delete/mirror/index pushes,
   hook-path bypasses and bypass forms of the secret scan are blocked.
 - **Self-protection.** The guard, its configuration and the rule files cannot be written by an
