@@ -311,12 +311,22 @@ def dq_schema_drift(ds, rows, base):
 
 
 def dq_ranges(ds, rows, base):
-    ranges = ds.get("ranges") or {}
-    if not ranges:
+    ranges = ds.get("ranges")
+    if ranges is None or ranges == {}:
         return BASELINE, "no value ranges declared"
+    if not isinstance(ranges, dict):
+        # Fail closed: an unsupported ranges container cannot be evaluated.
+        return ERROR, f"ranges must be a mapping of column -> [min,max], got {type(ranges).__name__}"
     problems = []
+    bad_specs = []
     for col, spec in ranges.items():
-        lo, hi = (list(spec) + [None, None])[:2] if isinstance(spec, list) else (None, None)
+        if not isinstance(spec, list):
+            # Fail closed: a range spec that is not a [min, max] list was
+            # previously treated as (None, None) and reported CLOSED.
+            bad_specs.append(
+                f"{col} range spec must be a [min,max] list, got {type(spec).__name__}")
+            continue
+        lo, hi = (list(spec) + [None, None])[:2]
         for r in rows:
             v = r.get(col)
             if is_blank(v):
@@ -329,6 +339,8 @@ def dq_ranges(ds, rows, base):
             if (lo is not None and x < lo) or (hi is not None and x > hi):
                 problems.append(f"{col}={x} outside [{lo},{hi}]")
                 break
+    if bad_specs:
+        return ERROR, "; ".join((bad_specs + problems)[:5])
     if problems:
         return OPEN, "; ".join(problems[:5])
     return CLOSED, f"{len(ranges)} range(s) respected"
@@ -1013,6 +1025,21 @@ def cmd_selftest(_args) -> int:
         st = {c["id"]: c["state"] for c in r["checks"]}
         print(f"16 allowed-uri-scheme: {r['verdict']} {st.get('ATT-SEC-03-BACKUP-RESTORE')} (expect PASS/CLOSED)")
         ok &= r["verdict"] == "PASS" and st.get("ATT-SEC-03-BACKUP-RESTORE") == CLOSED
+
+        # 17 range specs that are not a [min, max] list (dict, scalar) must fail
+        # closed with ERROR instead of silently degrading to (None, None)/CLOSED.
+        bad_range_forms = ({"min": 0, "max": 100}, 100, "0-100")
+        range_states = {}
+        for spec in bad_range_forms:
+            r = run_check(mk(workflow="range-form", datasets=[dict(ds, ranges={"amount": spec})]), base)
+            st = {c["id"]: c["state"] for c in r["checks"]}
+            rs = {c["id"]: c.get("reason", "") for c in r["checks"]}
+            range_states[repr(spec)] = st.get("DQ-RANGES:uploads")
+            ok &= (r["verdict"] == "BLOCK"
+                   and st.get("DQ-RANGES:uploads") == ERROR
+                   and "range spec must be a [min,max] list" in rs.get("DQ-RANGES:uploads", ""))
+        print(f"17 bad-range-spec: {sorted(set(range_states.values()))} (expect ['ERROR'])")
+        ok &= all(v == ERROR for v in range_states.values())
 
     print(f"SELFTEST={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
