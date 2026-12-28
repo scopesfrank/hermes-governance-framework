@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   gates:
-    name: Gate demos & compliance runner
+    name: Gate demos, selftests & compliance runner
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,5 +18,18 @@ jobs:
           python-version: '3.x'
       - name: Gate state-machine demo (all four states)
         run: python examples/demo_gate.py
+      - name: Workflow gate selftest
+        run: python compliance/workflow_gate.py selftest
+      - name: Prepublish gate selftest
+        run: python compliance/prepublish_gate.py selftest
       - name: Compliance gates (exit 1 on any block)
         run: python compliance/gates.py
+      - name: Compliance gate runner blocks on a failing manifest
+        run: |
+          set +e
+          out=$(python compliance/gates.py --config compliance/examples/gates-block.config.json)
+          rc=$?
+          set -e
+          printf '%s\n' "$out"
+          test "$rc" -eq 1
+          printf '%s\n' "$out" | grep -q '^BLOCK'

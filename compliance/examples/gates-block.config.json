@@ -1,0 +1,6 @@
+{
+  "workflows": [],
+  "artifacts": [
+    "examples/manifest-block.json"
+  ]
+}

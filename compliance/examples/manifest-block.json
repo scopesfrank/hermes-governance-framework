@@ -1,0 +1,16 @@
+{
+  "id": "fixture-block",
+  "surface": "youtube",
+  "ai_generated_content": true,
+  "title": "Blocking fixture",
+  "media": [],
+  "disclosure": {
+    "human_notice_text": "",
+    "machine_marking": false,
+    "perceivable_at_exposure": false
+  },
+  "lektoriert": false,
+  "claims": [],
+  "third_party_media": [],
+  "files": []
+}
