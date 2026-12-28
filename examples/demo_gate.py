@@ -3,8 +3,9 @@
 """End-to-end demo of the fail-closed release gate.
 
 Drives the *real* ``gate/release_gate.py`` through all four FSM states
-(BASELINE -> CLOSED -> OPEN -> ERROR) using only temporary files, so the
-transition behaviour can be observed without any external feed.
+(BASELINE -> CLOSED -> OPEN -> ERROR), including an unreadable state file,
+using only temporary files, so the transition behaviour can be observed
+without any external feed.
 
 It does not re-implement the gate - it calls the shipped gate as a subprocess
 and reports the state it emitted on stdout, exactly as a pipeline consumer
@@ -64,6 +65,19 @@ def main() -> int:
         observed, _ = run_gate(tmp / "does-not-exist.txt", state)
         results.append(("4. signal unreachable", observed, observed == "ERROR"))
 
+        # --- Scenario 5: state file exists but is corrupt -> ERROR ----------
+        # A truncated/unparsable state file must NOT be treated as a first run
+        # (BASELINE), otherwise re-initializing would overwrite the seen set.
+        broken_state = tmp / "broken_state.json"
+        broken_state.write_text('{"seen_ids": ["vid-001", ', encoding="utf-8")
+        observed, out5 = run_gate(signal, broken_state)
+        unchanged = broken_state.read_text(encoding="utf-8") == '{"seen_ids": ["vid-001", '
+        results.append((
+            "5. unreadable state file",
+            observed,
+            observed == "ERROR" and "REASON=" in out5 and unchanged,
+        ))
+
     # --- Report -------------------------------------------------------------
     width = max(len(s) for s, _, _ in results)
     print("Gate FSM demo - observed transitions")
@@ -77,7 +91,7 @@ def main() -> int:
         print(f"  {line}")
 
     ok_all = all(ok for _, _, ok in results)
-    print("\nRESULT:", "all four states observed" if ok_all else "MISMATCH - see FAIL above")
+    print("\nRESULT:", "all five scenarios matched" if ok_all else "MISMATCH - see FAIL above")
     return 0 if ok_all else 1
 
 

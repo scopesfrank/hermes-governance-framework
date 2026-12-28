@@ -17,6 +17,7 @@ can *fail to guard*.
 | Silent autonomy | An agent acts because a heuristic fired, not because policy approved it | A gate sits in front of every consequential action; nothing acts without `GATE=OPEN` |
 | Standing error | A rolling window moves and looks like a "new event", or a transient failure looks like "no change" | State is explicit (`SEEN_BEFORE` / `IN_SIGNAL_NOW`); the gate compares against stored state |
 | Fail-open on ambiguity | An unreadable/unparsable signal is treated as "go" | **Fail-closed**: unreadable input -> `GATE=ERROR`, never open |
+| Corrupt state read as first run | A truncated/unparsable state file is mistaken for "no prior state" (`BASELINE`), so re-initializing overwrites the seen set | An existing but unreadable/unparsable state file -> `GATE=ERROR`; only an absent file yields `BASELINE` |
 | State corruption by the gate | A failed action consumes the signal and locks the system | The gate is **read-only**; the acting agent advances state only *after* success |
 | Lost audit trail | Nobody can reconstruct why an action was authorized | Every run prints machine-readable evidence to stdout |
 | Unauthorized publication | An unreviewed artifact is published | `compliance/prepublish_gate.py` blocks by default |

@@ -76,11 +76,22 @@ def extract_ids(text: str, mode: str) -> list[str]:
     return [i.strip() for i in ids]
 
 
-def load_state(state_path: Path) -> dict:
+def load_state(state_path: Path) -> tuple[dict, str | None]:
+    """Read the state file.
+
+    Returns (state, error). A missing file is a first run (empty state, no error).
+    An existing file that cannot be read or parsed is an error: the gate must
+    fail closed instead of treating corruption as "no prior state".
+    """
+    if not state_path.exists():
+        return {}, None
     try:
-        return json.loads(state_path.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+        data = json.loads(state_path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return {}, f"state file unreadable/unparsable: {exc!r}"
+    if not isinstance(data, dict):
+        return {}, f"state file is not a JSON object (got {type(data).__name__})"
+    return data, None
 
 
 def decide(seen: set[str], now: list[str]) -> str:
@@ -123,7 +134,14 @@ def main(argv: list[str] | None = None) -> int:
         print("INSTRUCTION=Do not act. Report honestly.")
         return 0
 
-    state = load_state(state_path)
+    state, state_error = load_state(state_path)
+    if state_error is not None:
+        print("GATE=ERROR")
+        print(f"REASON={state_error}")
+        print(f"STATE_FILE={state_path}")
+        print("INSTRUCTION=Do not act. State file exists but is unusable; nothing was written.")
+        return 0
+
     seen = set(state.get("seen_ids") or [])
     new = [i for i in ids if i not in seen]
     gate = decide(seen, ids)

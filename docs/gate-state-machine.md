@@ -24,7 +24,9 @@ the current signal.
 
 | Condition | Resulting state | Notes |
 |---|---|---|
-| `SEEN` is empty | `BASELINE` | First run. Initialize `SEEN = NOW`. Do not act. |
+| state file absent | `BASELINE` (`SEEN` empty) | First run. Initialize `SEEN = NOW`. Do not act. |
+| state file present but unreadable/unparsable | `ERROR` | Fail closed. Report honestly. Do not act. Nothing is written. |
+| `SEEN` is empty (in a valid state file) | `BASELINE` | First run. Initialize `SEEN = NOW`. Do not act. |
 | `NOW \ SEEN` is non-empty | `OPEN` | At least one genuinely new event. Act. |
 | `NOW \ SEEN` is empty | `CLOSED` | Nothing new. Do not act. |
 | signal fetch/parse failed | `ERROR` | Fail closed. Report honestly. Do not act. |
