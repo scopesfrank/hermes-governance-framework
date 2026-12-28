@@ -4,6 +4,11 @@
 
 [![CI](https://github.com/scopesfrank/hermes-governance-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/scopesfrank/hermes-governance-framework/actions/workflows/ci.yml)
 
+> **Companion repo: [ai-ops-governance](https://github.com/scopesfrank/ai-ops-governance)** -
+> governance-as-code for a local RAG system (drift, evals, incidents, EU AI Act Art. 11/12/14/72/73),
+> built on this repo's gate contract. This repo itself is the generic fail-closed gate layer in
+> front of release, compliance and publishing actions.
+
 Reference architecture for **governance gates around autonomous, multi-agent AI workflows** -
 with evidence-based release control and EU AI Act (Article 50) transparency.
 

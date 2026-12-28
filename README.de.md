@@ -4,6 +4,11 @@
 
 [![CI](https://github.com/scopesfrank/hermes-governance-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/scopesfrank/hermes-governance-framework/actions/workflows/ci.yml)
 
+> **Bekanntes Nachbar-Repo: [ai-ops-governance](https://github.com/scopesfrank/ai-ops-governance)** -
+> Governance-as-Code für ein lokales RAG-System (Drift, Evals, Incidents, EU-KI-VO Art. 11/12/14/72/73),
+> aufbauend auf dem Gate-Vertrag dieses Repos. Dieses Repo selbst ist die allgemeine
+> Fail-Closed-Gate-Schicht vor Release-, Compliance- und Publishing-Aktionen.
+
 Referenzarchitektur für **Governance-Gates rund um autonome, Multi-Agent-KI-Workflows** -
 mit evidenzbasierter Release-Kontrolle und Transparenz nach EU-KI-Verordnung (Artikel 50).
 
