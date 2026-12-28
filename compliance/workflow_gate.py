@@ -512,6 +512,12 @@ def attestation_check(cid: str, manifest: dict, base: Path, atts: dict):
         return OPEN, f"{title}: no reviewer"
     authors = {str(manifest.get("author", "")).strip().lower(),
                str(manifest.get("triggered_by", "")).strip().lower()}
+    authors.discard("")
+    if not authors:
+        # Without a declared author/trigger the four-eyes constraint cannot be
+        # evaluated at all; fail closed instead of accepting any reviewer.
+        return OPEN, (f"{title}: four-eyes not verifiable "
+                      f"(no author/triggered_by declared)")
     if reviewer.lower() in authors:
         return OPEN, f"{title}: four-eyes violation (reviewer == author/trigger)"
 
@@ -956,6 +962,19 @@ def cmd_selftest(_args) -> int:
         st = {c["id"]: c["state"] for c in r["checks"]}
         print(f"13 unknown-attestation: {r['verdict']} {st.get('ATT-NOPE-ATT')} (expect BLOCK/ERROR)")
         ok &= r["verdict"] == "BLOCK" and st.get("ATT-NOPE-ATT") == ERROR
+
+        # 14 missing author/triggered_by must fail closed: four-eyes is not
+        # checkable, so an arbitrary reviewer may not close the control.
+        m = mk(workflow="no-author")
+        m["author"] = ""
+        m["triggered_by"] = ""
+        r = run_check(m, base)
+        st = {c["id"]: c["state"] for c in r["checks"]}
+        rs = {c["id"]: c.get("reason", "") for c in r["checks"]}
+        print(f"14 no-author: {r['verdict']} {st.get('ATT-SEC-03-BACKUP-RESTORE')} (expect BLOCK/OPEN)")
+        ok &= (r["verdict"] == "BLOCK"
+               and st.get("ATT-SEC-03-BACKUP-RESTORE") == OPEN
+               and "four-eyes not verifiable" in rs.get("ATT-SEC-03-BACKUP-RESTORE", ""))
 
     print(f"SELFTEST={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
