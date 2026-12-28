@@ -4,16 +4,16 @@
 
 ## Metadaten
 
-- **Lauf (CET):** 2026-12-21T21:28:25+0100
+- **Lauf (CET):** 2026-12-28T14:03:27+0100
 - **Testbefehl:** `python compliance/gates.py`
-- **Commit:** `fd6034669d98f67bc18ccc18de9fcef476f5d939` (main)
-- **Commit-Zeitstempel:** 2026-12-21T21:26:50+01:00
-- **Working tree dirty:** nein
+- **Commit:** `f8b13e295a47ba1d059aa7318c33879cd2e7ee3a` (main)
+- **Commit-Zeitstempel:** 2026-12-28T13:59:52+01:00
+- **Working tree dirty:** ja
 - **Status:** `pass`
 - **Exit-Code:** 0
-- **Dauer:** 1.0 s
-- **Roh-Log:** `test-evidence/run-20261221T212829.log` (509 bytes)
-- **SHA256 (Log):** `3d3454675ea8744af51b703ab3e963aa6def2a132b040dd4e865050af6611302`
+- **Dauer:** 0.8 s
+- **Roh-Log:** `test-evidence/run-20261228T140332.log` (510 bytes)
+- **SHA256 (Log):** `49f9b8277271abac7167f6473c0516e7ccdd59417fceb22b7a12c3e731a5b826`
 
 ## Ergebnis
 
