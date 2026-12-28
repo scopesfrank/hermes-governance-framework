@@ -300,10 +300,21 @@ def _atomic_write_text(target: Path, text: str) -> Path:
     return claimed
 
 
+def _safe_artifact_id(art: str) -> str:
+    """Reduce an artifact id to a single safe filename component.
+
+    Manifest ids are untrusted input: "../", path separators or drive letters
+    must never be able to place an evidence file outside evidence_dir.
+    """
+    clean = re.sub(r"[^A-Za-z0-9._-]+", "-", art).strip(".-")
+    return clean or "artifact"
+
+
 def write_evidence(result: dict, manifest_path: Path, manifest_bytes: bytes,
                    evidence_dir: Path) -> Path:
     evidence_dir.mkdir(parents=True, exist_ok=True)
     art = str(result.get("id") or manifest_path.stem)
+    safe_art = _safe_artifact_id(art)
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     record = {
         "gate": "public-release", "version": VERSION, "artifact": art,
@@ -311,7 +322,7 @@ def write_evidence(result: dict, manifest_path: Path, manifest_bytes: bytes,
         "manifest": str(manifest_path), "manifest_sha256": sha256_bytes(manifest_bytes),
         "checked_at_utc": ts, "checks": result["checks"],
     }
-    return _atomic_write_text(evidence_dir / f"{art}-{ts}.json",
+    return _atomic_write_text(evidence_dir / f"{safe_art}-{ts}.json",
                               json.dumps(record, indent=2, ensure_ascii=False))
 
 
@@ -386,7 +397,10 @@ def cmd_selftest(_args) -> int:
         leak = json.loads(json.dumps(good))
         leak["id"] = "self-leak"
         leak["files"] = ["leak.txt"]
-        (base / "leak.txt").write_text("token = 'sk-ABCDEFGHIJKLMNOPQRSTUVWX'\n", encoding="utf-8")
+        # Assemble the probe at runtime so no secret-shaped literal sits in the
+        # source; the SECRETS check must still flag it as OPEN/BLOCK.
+        probe = "sk-" + "A" * 24
+        (base / "leak.txt").write_text("token = '" + probe + "'\n", encoding="utf-8")
         r = run_check(leak, base)
         secrets = [c for c in r["checks"] if c["check"] == "SECRETS"][0]
         print(f"SELFTEST secret-case: SECRETS={secrets['state']} GATE={r['verdict']} (expect OPEN/BLOCK)")
@@ -405,6 +419,31 @@ def cmd_selftest(_args) -> int:
         r = run_check(gh, base)
         print(f"SELFTEST github-case: GATE={r['verdict']} (expect PASS)")
         ok &= r["verdict"] == "PASS"
+
+        # Empty-list semantics: claims=[] and third_party_media=[] mean there
+        # is nothing to verify, so CLAIMS and THIRD_PARTY_MEDIA close and the
+        # artifact passes (an empty list is not a missing declaration).
+        empty = json.loads(json.dumps(good))
+        empty["id"] = "self-empty-lists"
+        empty["claims"] = []
+        empty["third_party_media"] = []
+        r = run_check(empty, base)
+        st = {c["check"]: c["state"] for c in r["checks"]}
+        print(f"SELFTEST empty-lists: CLAIMS={st.get('CLAIMS')} "
+              f"THIRD_PARTY_MEDIA={st.get('THIRD_PARTY_MEDIA')} GATE={r['verdict']} "
+              f"(expect CLOSED/CLOSED/PASS)")
+        ok &= (st.get("CLAIMS") == CLOSED
+               and st.get("THIRD_PARTY_MEDIA") == CLOSED
+               and r["verdict"] == "PASS")
+
+        # An artifact id carrying path traversal must not place evidence outside
+        # the evidence directory.
+        esc_dir = base / "esc-evidence"
+        esc_res = {"id": "../escape/../outside", "surface": "github", "verdict": "PASS", "checks": []}
+        esc_path = write_evidence(esc_res, base / "app.py", b"{}", esc_dir)
+        inside = esc_path.resolve().parent == esc_dir.resolve()
+        print(f"SELFTEST evidence-id-path: inside={inside} name={esc_path.name} (expect inside)")
+        ok &= inside and esc_path.exists()
 
         # parallel evidence writes: 4+ sessions started together land in the
         # same UTC second and must not collide (WinError 32) or overwrite each

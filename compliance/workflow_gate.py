@@ -514,7 +514,11 @@ def _evidence_ok(base: Path, uri: str):
         if not target.strip():
             return ERROR, f"remote evidence URI has no target ({uri})"
         return CLOSED, "remote evidence declared"
-    if not resolve(base, uri).exists():
+    target = resolve(base, uri).resolve()
+    base_resolved = base.resolve()
+    if target != base_resolved and base_resolved not in target.parents:
+        return ERROR, f"evidence path escapes base directory ({uri})"
+    if not target.exists():
         return ERROR, f"evidence file missing ({uri})"
     return CLOSED, "local evidence present"
 
@@ -568,10 +572,13 @@ def attestation_check(cid: str, manifest: dict, base: Path, atts: dict):
                 return OPEN, f"{title}: expired on {vu}"
         except ValueError:
             return OPEN, f"{title}: valid_until invalid ({vu!r})"
-    elif ctl["dynamics"] == "version":
+    if ctl["dynamics"] == "version":
         if not str(a.get("scope_hash", "")).strip():
             return OPEN, f"{title}: version-bound but no scope_hash (data/model version)"
     else:
+        # reviewed_at age is ALWAYS checked against the TTL, even when a
+        # valid_until is declared: a far-future valid_until must not keep an
+        # old review valid forever (valid_until is an additional cap).
         rd = str(a.get("reviewed_at", a.get("date", ""))).strip()
         try:
             dt = datetime.strptime(rd, "%Y-%m-%d")
@@ -1040,6 +1047,38 @@ def cmd_selftest(_args) -> int:
                    and "range spec must be a [min,max] list" in rs.get("DQ-RANGES:uploads", ""))
         print(f"17 bad-range-spec: {sorted(set(range_states.values()))} (expect ['ERROR'])")
         ok &= all(v == ERROR for v in range_states.values())
+
+        # 18 TTL is always enforced: a far-future valid_until must not keep an
+        # old review valid past its TTL.
+        r = run_check(mk(workflow="ttl-vu", **{"FIN-01-FINOPS": {
+            "control_id": "FIN-01-FINOPS", "status": "verified",
+            "reviewer": "reviewer-x", "reviewed_at": "2025-01-01",
+            "valid_until": "2035-01-01", "evidence_uri": "ev.txt"}}), base)
+        st = {c["id"]: c["state"] for c in r["checks"]}
+        rs = {c["id"]: c.get("reason", "") for c in r["checks"]}
+        print(f"18 ttl-with-valid-until: {st.get('ATT-FIN-01-FINOPS')} (expect OPEN)")
+        ok &= (r["verdict"] == "BLOCK"
+               and st.get("ATT-FIN-01-FINOPS") == OPEN
+               and "days old (> TTL" in rs.get("ATT-FIN-01-FINOPS", ""))
+
+        # 19 evidence_uri must stay under the manifest base directory, even if
+        # a traversal target exists on disk.
+        outside = base.parent / (base.name + "-outside.txt")
+        outside.write_text("outside", encoding="utf-8")
+        try:
+            r = run_check(mk(workflow="escape", **{"SEC-03-BACKUP-RESTORE": {
+                "control_id": "SEC-03-BACKUP-RESTORE", "status": "verified",
+                "reviewer": "reviewer-x", "reviewed_at": "2026-11-01",
+                "valid_until": "2027-05-01",
+                "evidence_uri": "../" + outside.name}}), base)
+            st = {c["id"]: c["state"] for c in r["checks"]}
+            rs = {c["id"]: c.get("reason", "") for c in r["checks"]}
+            print(f"19 evidence-path-escape: {st.get('ATT-SEC-03-BACKUP-RESTORE')} (expect ERROR)")
+            ok &= (r["verdict"] == "BLOCK"
+                   and st.get("ATT-SEC-03-BACKUP-RESTORE") == ERROR
+                   and "escapes base" in rs.get("ATT-SEC-03-BACKUP-RESTORE", ""))
+        finally:
+            outside.unlink(missing_ok=True)
 
     print(f"SELFTEST={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
