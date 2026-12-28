@@ -439,17 +439,24 @@ SEC_CHECKS = [
 # ---------------------------------------------------------------------------
 # Layer B - attestation checks
 # ---------------------------------------------------------------------------
-def normalize_attestations(manifest) -> dict:
+def normalize_attestations(manifest) -> tuple[dict, list]:
+    """Return (attestations_by_control_id, unknown_control_ids).
+
+    Unknown control_ids are NOT silently dropped: callers fail closed on them,
+    so an attestation for a typo'd control cannot masquerade as valid coverage.
+    """
     atts = manifest.get("attestations") or {}
-    if not isinstance(atts, (dict, list)):
-        return {}
     if isinstance(atts, list):
         out = {}
         for a in atts:
             if isinstance(a, dict) and a.get("control_id"):
                 out[str(a["control_id"])] = a
-        return out
-    return atts
+        atts = out
+    if not isinstance(atts, dict):
+        return {}, []
+    unknown = sorted(str(k) for k in atts if str(k) not in CONTROLS)
+    known = {str(k): v for k, v in atts.items() if str(k) in CONTROLS}
+    return known, unknown
 
 
 def current_scope_hash(cid: str, manifest: dict, base: Path):
@@ -609,11 +616,20 @@ def run_check(manifest: dict, base: Path) -> dict:
             st, rs = ERROR, f"check crashed: {type(exc).__name__}: {exc}"
         results.append({"id": cid, "family": "Security", "attestation": False, "state": st, "reason": rs})
 
-    atts = normalize_attestations(manifest)
+    atts, unknown_atts = normalize_attestations(manifest)
     selected = manifest["controls"] if "controls" in manifest else list(CONTROLS.keys())
+    if isinstance(selected, str):
+        selected = [selected]
+    reported_unknown = set()
     for cid in selected:
+        cid = str(cid)
         ctl = CONTROLS.get(cid)
         if ctl is None:
+            # Fail closed: an unknown control id must never silently drop the check.
+            reported_unknown.add(cid)
+            results.append({"id": f"ATT-{cid}", "family": "Governance", "attestation": False,
+                            "control_id": cid, "state": ERROR,
+                            "reason": f"unknown control id in manifest controls: {cid!r}"})
             continue
         try:
             st, rs = attestation_check(cid, manifest, base, atts)
@@ -621,6 +637,14 @@ def run_check(manifest: dict, base: Path) -> dict:
             st, rs = ERROR, f"check crashed: {type(exc).__name__}: {exc}"
         results.append({"id": f"ATT-{cid}", "family": ctl["family"], "attestation": True,
                         "control_id": cid, "state": st, "reason": rs})
+
+    for cid in unknown_atts:
+        if cid in reported_unknown:
+            continue
+        # Fail closed: unknown attestation ids are rejected, not silently discarded.
+        results.append({"id": f"ATT-{cid}", "family": "Governance", "attestation": False,
+                        "control_id": cid, "state": ERROR,
+                        "reason": f"unknown control_id in attestations: {cid!r}"})
 
     # BASELINE = "not applicable / not declared" -> reported, but non-blocking.
     # Only OPEN (duty unmet) and ERROR (could not verify) block.
@@ -760,9 +784,16 @@ def cmd_request_reviews(args) -> int:
     if not delegates:
         print("no review_delegates declared")
         return 0
-    atts = normalize_attestations(manifest)
+    atts, unknown_atts = normalize_attestations(manifest)
     rc = 0
+    for cid in unknown_atts:
+        print(f"ERROR: unknown control_id in attestations: {cid!r}")
+        rc = 1
     for cid, agent in delegates.items():
+        if cid not in CONTROLS:
+            print(f"ERROR: unknown control_id in review_delegates: {cid!r}")
+            rc = 1
+            continue
         st, rs = attestation_check(cid, manifest, base, atts)
         if st == CLOSED:
             print(f"SKIP {cid}: already satisfied")
@@ -837,6 +868,8 @@ def cmd_selftest(_args) -> int:
                  "review_delegates": {"ETH-01-BIAS-REVIEW": "previewer", "ETH-02-CONTEXT-REVIEW": "previewer", "ETH-03-TRANSPARENCY": "previewer"}}
             if "break_glass" in kw:
                 m["break_glass"] = kw["break_glass"]
+            if "controls" in kw:
+                m["controls"] = kw["controls"]
             return m
 
         r = run_check(mk(workflow="clean"), base)
@@ -907,6 +940,22 @@ def cmd_selftest(_args) -> int:
         tuniq = len({p.name for t in tpaths for p in t})
         print(f"11 parallel-tickets: {tuniq} unique P1 tickets (expect 8)")
         ok &= tuniq == 8
+
+        # 12 unknown control id in manifest['controls'] must fail closed, not PASS.
+        r = run_check(mk(workflow="typo", controls=["NOPE-TYPO"]), base)
+        st = {c["id"]: c["state"] for c in r["checks"]}
+        print(f"12 unknown-control: {r['verdict']} {st.get('ATT-NOPE-TYPO')} (expect BLOCK/ERROR)")
+        ok &= r["verdict"] == "BLOCK" and st.get("ATT-NOPE-TYPO") == ERROR
+
+        # 13 unknown control_id in attestations must be rejected, not silently dropped.
+        m = mk(workflow="typo-att")
+        m["attestations"]["NOPE-ATT"] = {"control_id": "NOPE-ATT", "status": "verified",
+                                        "reviewer": "reviewer-x", "reviewed_at": "2026-11-01",
+                                        "valid_until": "2027-05-01", "evidence_uri": "ev.txt"}
+        r = run_check(m, base)
+        st = {c["id"]: c["state"] for c in r["checks"]}
+        print(f"13 unknown-attestation: {r['verdict']} {st.get('ATT-NOPE-ATT')} (expect BLOCK/ERROR)")
+        ok &= r["verdict"] == "BLOCK" and st.get("ATT-NOPE-ATT") == ERROR
 
     print(f"SELFTEST={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
