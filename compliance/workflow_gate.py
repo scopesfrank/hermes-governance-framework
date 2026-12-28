@@ -60,6 +60,9 @@ SECRET_PATTERNS = [
 ]
 ISO_CCY = re.compile(r"^[A-Z]{3}$")
 HTTP_PLAIN = re.compile(r"http://(?!localhost|127\.0\.0\.1)[^\s\"'<>)]+")
+# Only these URI schemes count as a remote evidence reference. Anything else
+# (file://, javascript://, data://, unknown schemes) is rejected as ERROR.
+REMOTE_EVIDENCE_SCHEMES = ("https", "http", "s3", "gs")
 
 # ---------------------------------------------------------------------------
 # attestation control catalog
@@ -491,6 +494,13 @@ def _evidence_ok(base: Path, uri: str):
     if not uri:
         return OPEN, "no evidence reference"
     if "://" in uri:
+        scheme, target = uri.split("://", 1)
+        scheme = scheme.strip().lower()
+        if scheme not in REMOTE_EVIDENCE_SCHEMES:
+            return ERROR, (f"unsupported evidence URI scheme '{scheme}' "
+                           f"(allowed: {', '.join(REMOTE_EVIDENCE_SCHEMES)})")
+        if not target.strip():
+            return ERROR, f"remote evidence URI has no target ({uri})"
         return CLOSED, "remote evidence declared"
     if not resolve(base, uri).exists():
         return ERROR, f"evidence file missing ({uri})"
@@ -975,6 +985,34 @@ def cmd_selftest(_args) -> int:
         ok &= (r["verdict"] == "BLOCK"
                and st.get("ATT-SEC-03-BACKUP-RESTORE") == OPEN
                and "four-eyes not verifiable" in rs.get("ATT-SEC-03-BACKUP-RESTORE", ""))
+
+        # 15 evidence_uri with a non-allowlisted scheme (javascript://, file://)
+        # must not count as remote evidence: ERROR, not CLOSED.
+        bad_schemes = ("javascript://x", "file:///etc/passwd", "data://abc", "nope://x")
+        bad_states = {}
+        for u in bad_schemes:
+            r = run_check(mk(workflow="scheme", **{"SEC-03-BACKUP-RESTORE": {
+                "control_id": "SEC-03-BACKUP-RESTORE", "status": "verified",
+                "reviewer": "reviewer-x", "reviewed_at": "2026-11-01",
+                "valid_until": "2027-05-01", "evidence_uri": u}}), base)
+            st = {c["id"]: c["state"] for c in r["checks"]}
+            rs = {c["id"]: c.get("reason", "") for c in r["checks"]}
+            bad_states[u] = st.get("ATT-SEC-03-BACKUP-RESTORE")
+            ok &= (r["verdict"] == "BLOCK"
+                   and st.get("ATT-SEC-03-BACKUP-RESTORE") == ERROR
+                   and "unsupported evidence URI scheme" in rs.get("ATT-SEC-03-BACKUP-RESTORE", ""))
+        print(f"15 bad-uri-scheme: {sorted(set(bad_states.values()))} (expect ['ERROR'])")
+        ok &= all(v == ERROR for v in bad_states.values())
+
+        # 16 allowlisted remote schemes still close the control.
+        good_uri = "https://evidence.example.org/restore-drill.json"
+        r = run_check(mk(workflow="scheme-ok", **{"SEC-03-BACKUP-RESTORE": {
+            "control_id": "SEC-03-BACKUP-RESTORE", "status": "verified",
+            "reviewer": "reviewer-x", "reviewed_at": "2026-11-01",
+            "valid_until": "2027-05-01", "evidence_uri": good_uri}}), base)
+        st = {c["id"]: c["state"] for c in r["checks"]}
+        print(f"16 allowed-uri-scheme: {r['verdict']} {st.get('ATT-SEC-03-BACKUP-RESTORE')} (expect PASS/CLOSED)")
+        ok &= r["verdict"] == "PASS" and st.get("ATT-SEC-03-BACKUP-RESTORE") == CLOSED
 
     print(f"SELFTEST={'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
